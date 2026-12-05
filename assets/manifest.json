@@ -73,7 +73,9 @@
       "id": 1024,
       "kind": "sound",
       "name": "menu_move",
-      "reserved": true
+      "source": "assets/sounds/source/menu_move.wav",
+      "generated": "src/assets/generated/sound_menu_move.h",
+      "generated_from": "assets/sounds/source/menu_move.wav"
     },
     {
       "id": 514,
@@ -118,6 +120,38 @@
       "width": 8,
       "height": 8,
       "palette_colors": 5
+    },
+    {
+      "id": 1025,
+      "kind": "sound",
+      "name": "fire",
+      "source": "assets/sounds/source/fire.wav",
+      "generated": "src/assets/generated/sound_fire.h",
+      "generated_from": "assets/sounds/source/fire.wav"
+    },
+    {
+      "id": 1026,
+      "kind": "sound",
+      "name": "pickup",
+      "source": "assets/sounds/source/pickup.wav",
+      "generated": "src/assets/generated/sound_pickup.h",
+      "generated_from": "assets/sounds/source/pickup.wav"
+    },
+    {
+      "id": 1027,
+      "kind": "sound",
+      "name": "hurt",
+      "source": "assets/sounds/source/hurt.wav",
+      "generated": "src/assets/generated/sound_hurt.h",
+      "generated_from": "assets/sounds/source/hurt.wav"
+    },
+    {
+      "id": 1028,
+      "kind": "sound",
+      "name": "complete",
+      "source": "assets/sounds/source/complete.wav",
+      "generated": "src/assets/generated/sound_complete.h",
+      "generated_from": "assets/sounds/source/complete.wav"
     }
   ]
 }
