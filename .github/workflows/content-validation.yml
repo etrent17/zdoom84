@@ -1,0 +1,19 @@
+name: Phase 7 content validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/lvlcomp.py assets/maps/training.json --output "$RUNNER_TEMP/training.c" --symbol training
+      - run: python3 tools/lvlcomp.py assets/maps/crossfire_annex.json --output "$RUNNER_TEMP/crossfire.c" --symbol crossfire
+      - run: python3 tools/lvlview/preview.py assets/maps/training.json --output "$RUNNER_TEMP/training.txt"
+      - run: cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc tests/test_levels.c src/world/map.c src/world/levels.c -o "$RUNNER_TEMP/levels" && "$RUNNER_TEMP/levels"
