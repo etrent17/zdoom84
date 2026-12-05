@@ -39,6 +39,42 @@ int main(void) {
     if (memcmp(background, renderer_framebuffer(), sizeof(background)) != 0) {
         fputs("wall failed to occlude sprite\n", stderr); return 1;
     }
+    map_reset();
+    world.items[0].y = player.position.y + 3 * COLLISION_UNITS_PER_TILE / 4;
+    raycaster_render(&player, 0, 0);
+    memcpy(background, renderer_framebuffer(), sizeof(background));
+    raycaster_render(&player, &world, 0);
+    if (memcmp(background, renderer_framebuffer(), sizeof(background)) == 0) {
+        fputs("visible sprite incorrectly occluded by side wall\n", stderr); return 1;
+    }
+    for (i = 1; i < MAP_WIDTH - 1; ++i) {
+        int row;
+        for (row = 1; row < MAP_HEIGHT - 1; ++row) map_set_tile(i, row, TILE_EMPTY);
+    }
+    player.position.x = 7 * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    player.position.y = 7 * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    world.items[0].x = player.position.x + COLLISION_UNITS_PER_TILE / 4;
+    world.items[0].y = player.position.y;
+    raycaster_render(&player, 0, 0);
+    memcpy(background, renderer_framebuffer(), sizeof(background));
+    raycaster_render(&player, &world, 0);
+    if (memcmp(background, renderer_framebuffer(), sizeof(background)) == 0) {
+        fputs("near sprite missing after clipping\n", stderr); return 1;
+    }
+    world.items[0].x = player.position.x + 2 * COLLISION_UNITS_PER_TILE;
+    world.items[0].y = player.position.y + 3 * COLLISION_UNITS_PER_TILE / 4;
+    raycaster_render(&player, 0, 0);
+    memcpy(background, renderer_framebuffer(), sizeof(background));
+    raycaster_render(&player, &world, 0);
+    changed = 0;
+    for (i = 0; i < (int)sizeof(background); ++i)
+        if (renderer_framebuffer()[i] != background[i]) ++changed;
+    if (!changed) { fputs("edge-clipped sprite missing\n", stderr); return 1; }
+    world.items[0].x = player.position.x - COLLISION_UNITS_PER_TILE;
+    raycaster_render(&player, &world, 0);
+    if (memcmp(background, renderer_framebuffer(), sizeof(background)) != 0) {
+        fputs("sprite behind camera was visible\n", stderr); return 1;
+    }
     puts("sprite rendering tests passed");
     return 0;
 }

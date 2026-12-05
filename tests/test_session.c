@@ -30,12 +30,12 @@ static int test_simulation(void) {
     objects_spawn_enemy(&s.game.enemies[0], 3 * OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2,
                         OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2, 100, 0, 0);
     session_tick(&s, SESSION_KEY(SESSION_FIRE));
-    CHECK(s.game.enemies[0].health == 100 && s.game.player.ammo[0] == 49);
+    CHECK(s.game.enemies[0].health == 100 && s.game.player.ammo[0] == 49 && s.shot_effect && !s.hit_effect);
     for (i = 0; i < 4; ++i) session_tick(&s, 0);
     s.game.enemies[0].x = 5 * OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2;
     s.game.enemies[0].state = ENEMY_STATE_IDLE;
     session_tick(&s, SESSION_KEY(SESSION_FIRE));
-    CHECK(s.game.enemies[0].health == 75 && s.game.player.ammo[0] == 48);
+    CHECK(s.game.enemies[0].health == 75 && s.game.player.ammo[0] == 48 && s.shot_effect && s.hit_effect);
     session_tick(&s, 0);
     for (i = 0; i < 4; ++i) session_tick(&s, 0);
     s.player.position.x = COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
@@ -48,8 +48,9 @@ static int test_simulation(void) {
     s.game.enemies[0].x = 2 * OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2;
     session_tick(&s, SESSION_KEY(SESSION_BACK));
     tick = s.game.tick; health = s.game.player.health;
+    s.shot_effect = 3;
     for (i = 0; i < 40; ++i) session_tick(&s, 0);
-    CHECK(s.game.tick == tick && s.game.player.health == health);
+    CHECK(s.game.tick == tick && s.game.player.health == health && s.shot_effect == 3);
     session_tick(&s, SESSION_KEY(SESSION_BACK));
     CHECK(s.game.menu == MENU_NONE);
     s.game.enemies[0].state = ENEMY_STATE_CHASING;
@@ -89,11 +90,15 @@ int main(void) {
     CHECK(collision_position_valid(s.player.position.x, s.player.position.y));
     session_render(&s);
     CHECK(memcmp(frame, renderer_framebuffer(), sizeof(frame)) != 0);
+    memcpy(frame, renderer_framebuffer(), sizeof(frame));
     s.game.enemies[0].x = (int32_t)(s.player.position.x / 256) + OBJECTS_FIXED_ONE;
     s.game.enemies[0].y = (int32_t)(s.player.position.y / 256);
     session_tick(&s, SESSION_KEY(SESSION_FIRE)); session_tick(&s, 0);
     CHECK(s.game.player.ammo[0] == 49);
     CHECK(s.game.enemies[0].health < 100);
+    CHECK(s.shot_effect && s.hit_effect);
+    session_render(&s);
+    CHECK(memcmp(frame, renderer_framebuffer(), sizeof(frame)) != 0);
     initial = s.player.position;
     session_tick(&s, SESSION_KEY(SESSION_UP)); session_tick(&s, 0);
     CHECK(s.player.position.x > initial.x);

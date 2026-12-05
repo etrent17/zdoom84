@@ -20,6 +20,10 @@ typedef struct {
     uint8_t menu_repeat;
     uint16_t title_idle_ticks;
     uint8_t attract_active;
+    uint8_t shot_effect;
+    uint8_t hit_effect;
+    uint8_t notice;
+    uint8_t notice_ticks;
 } game_session;
 
 void session_init(game_session *session);
