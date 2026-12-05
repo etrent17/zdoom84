@@ -34,6 +34,10 @@ echo "== UI tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_ui.c" "$root/src/renderer/ui.c" "$root/src/renderer/renderer.c" -o "$tmp/ui"
 "$tmp/ui"
 
+echo "== game session tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_session.c" "$root/src/gameplay/session.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/session"
+"$tmp/session"
+
 echo "== collision tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision"
 "$tmp/collision"

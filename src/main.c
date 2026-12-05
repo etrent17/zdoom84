@@ -40,7 +40,33 @@ void zdoom84_step_world(game_object_t *enemies,
 }
 
 #ifndef ZDOOM84_HOST_TEST
+#include "gameplay/session.h"
+#include "platform/ce_platform.h"
+#include "renderer/renderer.h"
+#include <ti/getcsc.h>
+
+static session_input translate_key(uint8_t key) {
+    switch (key) {
+    case sk_Up: return SESSION_UP;
+    case sk_Down: return SESSION_DOWN;
+    case sk_Left: return SESSION_LEFT;
+    case sk_Right: return SESSION_RIGHT;
+    case sk_Enter: return SESSION_SELECT;
+    case sk_2nd: return SESSION_FIRE;
+    case sk_Clear: return SESSION_BACK;
+    default: return SESSION_NONE;
+    }
+}
 int main(void) {
+    static game_session session;
+    session_init(&session);
+    ce_platform_begin();
+    while (session.running) {
+        session_render(&session);
+        ce_platform_present_logical(renderer_framebuffer());
+        session_input_event(&session, translate_key(ce_platform_wait_key()));
+    }
+    ce_platform_end();
     return 0;
 }
 #endif
