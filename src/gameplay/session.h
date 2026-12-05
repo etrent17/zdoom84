@@ -10,6 +10,9 @@ typedef enum { SESSION_NONE, SESSION_UP, SESSION_DOWN, SESSION_LEFT,
 #define SESSION_KEY(input) ((uint8_t)(1u << ((input) - 1)))
 #define SESSION_TICK_MS 16u
 #define SESSION_ATTRACT_DELAY_TICKS 625u
+/* Player feel: tuned per simulation tick (16 ms). */
+#define SESSION_TURN_STEP 4096
+#define SESSION_MOVE_STEP (COLLISION_UNITS_PER_TILE / 8 + COLLISION_UNITS_PER_TILE / 256)
 typedef struct {
     gameplay_state game;
     raycaster_player player;

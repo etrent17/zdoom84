@@ -12,6 +12,12 @@ COMMENT = zDoom84 CE build
 CFLAGS = -Wall -Wextra -Oz
 CXXFLAGS = -Wall -Wextra -Oz
 
+# Set DEBUG_FRAME_TIME=1 to draw the previous frame's ms/tick counters.
+DEBUG_FRAME_TIME ?= 0
+ifeq ($(DEBUG_FRAME_TIME),1)
+CFLAGS += -DZDOOM84_DEBUG_FRAME_TIME=1
+endif
+
 # ----------------------------
 
 include $(shell cedev-config --makefile)

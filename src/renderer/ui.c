@@ -92,6 +92,14 @@ void ui_draw_attract(void)
     renderer_draw_rect(8, 52, 80, 10, COLOR_BLACK);
     ui_draw_text(12, 54, "DEMO PRESS A KEY", COLOR_TEXT);
 }
+void ui_draw_debug_metrics(uint32_t frame_ms, unsigned ticks)
+{
+    renderer_draw_rect(0, 49, 42, 6, COLOR_BLACK);
+    ui_draw_text(1, 50, "MS:", COLOR_ACCENT);
+    draw_number(13, 50, frame_ms > 99999u ? 99999u : (unsigned)frame_ms);
+    ui_draw_text(27, 50, "T:", COLOR_ACCENT);
+    draw_number(35, 50, ticks);
+}
 void ui_draw_gameplay(const gameplay_state *state, const char *level_name,
                       const char *status)
 {

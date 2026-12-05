@@ -63,7 +63,7 @@ static void test_render_stats_and_frame(void)
     raycaster_render(&player, 0, &stats);
     frame = renderer_framebuffer();
 
-    check(stats.columns == ZDOOM84_LOGICAL_WIDTH, "one ray is cast per column");
+    check(stats.columns == ZDOOM84_RAYCASTER_COLUMNS, "ray count matches configured column detail");
     check(stats.wall_hits > 0, "raycaster finds walls in the built-in map");
     check(stats.dda_steps >= stats.wall_hits, "DDA profiling counts steps");
     check(stats.frame == 1, "render increments the frame counter");

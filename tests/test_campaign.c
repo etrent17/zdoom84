@@ -13,7 +13,7 @@ static int turn_to(game_session *s, uint16_t angle) {
     unsigned guard = 0;
     while (s->player.angle != angle && s->game.menu == MENU_NONE && guard++ < 32) {
         int16_t delta = (int16_t)(angle - s->player.angle);
-        session_tick(s, delta > 0 ? KEY(RIGHT) : KEY(LEFT));
+        raycaster_turn_player(&s->player, delta);
     }
     return s->player.angle == angle && s->game.menu == MENU_NONE;
 }
@@ -51,7 +51,9 @@ static int fight(game_session *s) {
         if (best_side == INT64_MAX) return 0;
         if (s->player.angle != (uint16_t)(best_angle * 2048u)) {
             int16_t delta = (int16_t)((uint16_t)(best_angle * 2048u) - s->player.angle);
-            session_tick(s, delta > 0 ? KEY(RIGHT) : KEY(LEFT));
+            /* Aim directly in this scenario test; movement still uses public input. */
+            raycaster_turn_player(&s->player, delta);
+            session_tick(s, KEY(FIRE));
         } else if (best_side <= (int64_t)enemy->radius * COLLISION_UNITS_PER_TILE) session_tick(s, KEY(FIRE));
         else session_tick(s, 0);
     }

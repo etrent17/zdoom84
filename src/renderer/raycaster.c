@@ -212,7 +212,7 @@ void raycaster_render(const raycaster_player *player,
     int32_t forward_x;
     int32_t forward_y;
 
-    local.columns = ZDOOM84_LOGICAL_WIDTH;
+    local.columns = ZDOOM84_RAYCASTER_COLUMNS;
     local.wall_hits = 0;
     local.dda_steps = 0;
     local.max_steps = 0;
@@ -234,8 +234,12 @@ void raycaster_render(const raycaster_player *player,
     forward_x = cosine(player->angle);
     forward_y = sine(player->angle);
 
-    for (column = 0; column < ZDOOM84_LOGICAL_WIDTH; ++column)
+    for (column = 0; column < ZDOOM84_RAYCASTER_COLUMNS; ++column)
     {
+        int display_start = (column * ZDOOM84_LOGICAL_WIDTH) /
+                            ZDOOM84_RAYCASTER_COLUMNS;
+        int display_end = ((column + 1) * ZDOOM84_LOGICAL_WIDTH) /
+                          ZDOOM84_RAYCASTER_COLUMNS;
         int32_t ray_angle_offset;
         uint16_t ray_angle;
         int32_t ray_x;
@@ -256,10 +260,11 @@ void raycaster_render(const raycaster_player *player,
         int wall_height;
         int top;
         int bottom;
+        uint8_t wall_color;
 
-        ray_angle_offset = ((column - (ZDOOM84_LOGICAL_WIDTH / 2)) *
+        ray_angle_offset = ((column - (ZDOOM84_RAYCASTER_COLUMNS / 2)) *
                             (int32_t)RAYCASTER_FOV) /
-                           ZDOOM84_LOGICAL_WIDTH;
+                           ZDOOM84_RAYCASTER_COLUMNS;
         ray_angle = (uint16_t)(player->angle + ray_angle_offset);
         ray_x = cosine(ray_angle);
         ray_y = sine(ray_angle);
@@ -308,7 +313,8 @@ void raycaster_render(const raycaster_player *player,
         }
         if (!hit)
         {
-            wall_depth[column] = 65535u;
+            for (int x = display_start; x < display_end; ++x)
+                wall_depth[x] = 65535u;
             continue;
         }
 
@@ -323,15 +329,18 @@ void raycaster_render(const raycaster_player *player,
             perpendicular = FIXED_ONE / 16;
         }
 
-        wall_depth[column] = perpendicular > 16776960 ? 65535u :
-                             (uint16_t)(perpendicular >> 8);
+        for (int x = display_start; x < display_end; ++x)
+            wall_depth[x] = perpendicular > 16776960 ? 65535u :
+                            (uint16_t)(perpendicular >> 8);
 
         wall_height = (int)(((int64_t)ZDOOM84_LOGICAL_HEIGHT * FIXED_ONE) /
                             perpendicular);
         top = (ZDOOM84_LOGICAL_HEIGHT - wall_height) / 2;
         bottom = top + wall_height - 1;
-        renderer_draw_vspan(column, top, bottom,
-                            palette_wall_color(map_tile_at(map_x, map_y), map_x, map_y, side, perpendicular));
+        wall_color = palette_wall_color(map_tile_at(map_x, map_y), map_x, map_y,
+                                        side, perpendicular);
+        for (int x = display_start; x < display_end; ++x)
+            renderer_draw_vspan(x, top, bottom, wall_color);
     }
 
     if (world != 0)
