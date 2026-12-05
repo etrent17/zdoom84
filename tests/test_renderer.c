@@ -1,4 +1,5 @@
 #include "renderer/renderer.h"
+#include "platform/ce_platform.h"
 
 #include <stdint.h>
 #include <stdio.h>
