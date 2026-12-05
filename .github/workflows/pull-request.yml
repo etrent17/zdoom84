@@ -18,9 +18,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run host renderer tests
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic             -Isrc tests/test_renderer.c src/renderer/renderer.c             -o "$RUNNER_TEMP/renderer-tests"
-          "$RUNNER_TEMP/renderer-tests"
+        run: sh tests/run_host_tests.sh
 
       - name: Install CEdev
         shell: bash
