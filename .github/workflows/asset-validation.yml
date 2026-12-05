@@ -14,4 +14,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate asset manifest
-        run: python3 tools/assets/validate_assets.py
+        run: python3 tools/assets/validate_assets.py --require-generated
