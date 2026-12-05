@@ -122,6 +122,7 @@ int main(void) {
     session_tick(&s, SESSION_KEY(SESSION_BACK)); session_tick(&s, 0);
     session_tick(&s, SESSION_KEY(SESSION_DOWN)); session_tick(&s, 0);
     session_tick(&s, SESSION_KEY(SESSION_DOWN)); session_tick(&s, 0);
+    session_tick(&s, SESSION_KEY(SESSION_DOWN)); session_tick(&s, 0);
     session_tick(&s, SESSION_KEY(SESSION_SELECT)); session_tick(&s, 0);
     CHECK(!s.running);
     CHECK(test_simulation() == 0);

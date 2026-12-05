@@ -123,8 +123,10 @@ int main(void) {
     CHECK(s.game.menu == MENU_NONE && s.game.level_id == 0 && s.game.player.health == 100);
     press(&s, KEY(BACK));
     press(&s, KEY(DOWN));
+    press(&s, KEY(DOWN));
     press(&s, KEY(SELECT));
     CHECK(s.game.menu == MENU_TITLE);
+    press(&s, KEY(DOWN));
     press(&s, KEY(DOWN));
     press(&s, KEY(SELECT));
     CHECK(!s.running);

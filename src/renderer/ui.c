@@ -54,9 +54,10 @@ static void draw_menu(const gameplay_state *state)
     const char *first = "RESUME";
     const char *second = "OPTIONS";
     const char *third = "QUIT";
+    const char *fourth = "";
     switch (state->menu) {
-    case MENU_TITLE: title = ""; first = "NEW GAME"; second = "QUIT"; third = ""; break;
-    case MENU_PAUSE: title = "PAUSED"; second = "TITLE"; break;
+    case MENU_TITLE: title = ""; first = "NEW GAME"; second = "OPTIONS"; third = "QUIT"; break;
+    case MENU_PAUSE: title = "PAUSED"; second = "OPTIONS"; third = "TITLE"; fourth = "QUIT"; break;
     case MENU_DEAD: title = "GAME OVER"; first = "RETRY"; second = "TITLE"; break;
     case MENU_LEVEL_COMPLETE: title = "LEVEL COMPLETE"; first = "CONTINUE"; second = "TITLE"; break;
     case MENU_CAMPAIGN_COMPLETE: title = "CAMPAIGN COMPLETE"; first = "RESTART"; second = "TITLE"; break;
@@ -69,7 +70,24 @@ static void draw_menu(const gameplay_state *state)
     ui_draw_text(24, 21, first, COLOR_TEXT);
     ui_draw_text(24, 29, second, COLOR_TEXT);
     ui_draw_text(24, 37, third, COLOR_TEXT);
-    if (state->menu_cursor < 3) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", COLOR_ACCENT);
+    ui_draw_text(24, 45, fourth, COLOR_TEXT);
+    if (state->menu_cursor < 4) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", COLOR_ACCENT);
+}
+void ui_draw_options(const game_settings *s, uint8_t cursor, int audio_available)
+{
+    static const char *difficulty[] = {"EASY", "NORMAL", "HARD"};
+    if (!s) return;
+    renderer_draw_rect(4, 3, 88, 51, COLOR_PANEL_EDGE);
+    renderer_draw_rect(6, 5, 84, 47, COLOR_BLACK);
+    ui_draw_text(10, 7, "DIFF NEXT GAME", COLOR_TEXT);
+    ui_draw_text(14, 16, "DIFFICULTY", COLOR_TEXT);
+    ui_draw_text(58, 16, difficulty[s->difficulty < DIFFICULTY_COUNT ? s->difficulty : DIFFICULTY_NORMAL], COLOR_ACCENT);
+    ui_draw_text(14, 24, "CONTROLS", COLOR_TEXT);
+    ui_draw_text(58, 24, s->controls == CONTROLS_NUMBERS ? "8246" : "ARROWS", COLOR_ACCENT);
+    ui_draw_text(14, 32, "SOUND", COLOR_TEXT);
+    ui_draw_text(58, 32, !s->sound_enabled ? "OFF" : audio_available ? "ON" : "N A", COLOR_ACCENT);
+    ui_draw_text(14, 40, "BACK", COLOR_TEXT);
+    if (cursor < 4) ui_draw_text(8, 16 + 8 * cursor, ">", COLOR_ACCENT);
 }
 void ui_draw_attract(void)
 {

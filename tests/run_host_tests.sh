@@ -39,11 +39,19 @@ cc $strict -O2 -I"$root/src" "$root/tests/test_ui.c" "$root/src/renderer/ui.c" "
 "$tmp/ui"
 
 echo "== game session tests"
-cc $strict -O2 -I"$root/src" "$root/tests/test_session.c" "$root/src/gameplay/session.c" "$root/src/gameplay/pacing.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/session"
+cc $strict -O2 -I"$root/src" "$root/tests/test_session.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/pacing.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/session"
 "$tmp/session"
 
+echo "== settings and audio tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_settings.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/settings"
+"$tmp/settings"
+
+echo "== settings AppVar tests"
+cc $strict -O2 -I"$root/tests/mocks" -I"$root/src" "$root/tests/test_settings_storage.c" "$root/src/platform/settings_ce.c" "$root/src/gameplay/settings.c" -o "$tmp/settings-storage"
+"$tmp/settings-storage"
+
 echo "== campaign scenario"
-cc $strict -O2 -I"$root/src" "$root/tests/test_campaign.c" "$root/src/gameplay/session.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/campaign"
+cc $strict -O2 -I"$root/src" "$root/tests/test_campaign.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/campaign"
 "$tmp/campaign"
 
 echo "== collision tests"
