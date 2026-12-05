@@ -19,6 +19,13 @@ This repository is an independent, unofficial porting effort and is not affiliat
 - Preserve the original engine and gameplay where practical
 - Evaluate a native CE graphics path while retaining the original low-resolution renderer as a baseline
 
+## Current status
+
+- CEdev build is working.
+- `bin/ZDOOM84.8xp` has been successfully tested on a TI-84 Plus CE.
+- The CE platform layer is now separated into `src/platform/ce_platform.c` and `src/platform/ce_platform.h`.
+- The current bring-up test validates graphics initialization, framebuffer presentation, keyboard input, and clean shutdown.
+
 ## Porting timeline
 
 ### 1. Establish the CE toolchain

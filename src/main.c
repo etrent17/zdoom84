@@ -1,22 +1,22 @@
-#include <ti/getcsc.h>
-#include <graphx.h>
+#include "platform/ce_platform.h"
 
 int main(void)
 {
-    gfx_Begin();
-    gfx_SetDrawBuffer();
+    ce_platform_begin();
 
-    gfx_FillScreen(0);
-    gfx_SetTextFGColor(255);
-    gfx_PrintStringXY("zDoom84 CE bring-up", 88, 112);
-    gfx_PrintStringXY("Press any key to exit", 88, 128);
+    ce_platform_clear(0);
+    ce_platform_draw_text("zDoom84 CE platform", 88, 104);
+    ce_platform_draw_text("Press any key", 112, 120);
+    ce_platform_present();
 
-    gfx_SwapDraw();
+    ce_platform_wait_key();
 
-    while (!os_GetCSC())
-    {
-    }
+    ce_platform_clear(0);
+    ce_platform_draw_text("Keyboard input works", 88, 112);
+    ce_platform_draw_text("Press any key to exit", 88, 128);
+    ce_platform_present();
 
-    gfx_End();
+    ce_platform_wait_key();
+    ce_platform_end();
     return 0;
 }
