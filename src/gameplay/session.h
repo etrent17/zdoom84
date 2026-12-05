@@ -4,7 +4,6 @@
 #include "renderer/raycaster.h"
 #include "world/objects.h"
 #include "settings.h"
-#include "audio/audio.h"
 
 typedef enum { SESSION_NONE, SESSION_UP, SESSION_DOWN, SESSION_LEFT,
     SESSION_RIGHT, SESSION_SELECT, SESSION_FIRE, SESSION_BACK } session_input;
@@ -27,7 +26,6 @@ typedef struct {
     uint8_t notice;
     uint8_t notice_ticks;
     game_settings settings;
-    audio_state audio;
     uint8_t active_difficulty;
     uint8_t options_return;
     uint8_t settings_dirty;

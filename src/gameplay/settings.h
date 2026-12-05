@@ -4,7 +4,7 @@
 #define SETTINGS_BYTES 8u
 typedef enum { DIFFICULTY_EASY, DIFFICULTY_NORMAL, DIFFICULTY_HARD, DIFFICULTY_COUNT } difficulty_id;
 typedef enum { CONTROLS_ARROWS, CONTROLS_NUMBERS, CONTROLS_COUNT } controls_id;
-typedef struct { uint8_t difficulty, controls, sound_enabled; } game_settings;
+typedef struct { uint8_t difficulty, controls; } game_settings;
 typedef struct { uint8_t health, ammo, enemy_health_percent, enemy_damage, enemy_speed, pickup_percent; } difficulty_profile;
 void settings_defaults(game_settings *s);
 int settings_encode(const game_settings *s, uint8_t out[SETTINGS_BYTES]);

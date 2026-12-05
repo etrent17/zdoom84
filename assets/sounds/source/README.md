@@ -1,1 +1,0 @@
-These short sine tones were generated for ZDoom84 and are original project content. They are available for use and redistribution in ZDoom84. Convert each WAV with tools/assets/convert_sound.py --rate 8192.

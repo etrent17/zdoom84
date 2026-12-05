@@ -73,7 +73,7 @@ static void draw_menu(const gameplay_state *state)
     ui_draw_text(24, 45, fourth, COLOR_TEXT);
     if (state->menu_cursor < 4) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", COLOR_ACCENT);
 }
-void ui_draw_options(const game_settings *s, uint8_t cursor, int audio_available)
+void ui_draw_options(const game_settings *s, uint8_t cursor)
 {
     static const char *difficulty[] = {"EASY", "NORMAL", "HARD"};
     if (!s) return;
@@ -84,10 +84,8 @@ void ui_draw_options(const game_settings *s, uint8_t cursor, int audio_available
     ui_draw_text(58, 16, difficulty[s->difficulty < DIFFICULTY_COUNT ? s->difficulty : DIFFICULTY_NORMAL], COLOR_ACCENT);
     ui_draw_text(14, 24, "CONTROLS", COLOR_TEXT);
     ui_draw_text(58, 24, s->controls == CONTROLS_NUMBERS ? "8246" : "ARROWS", COLOR_ACCENT);
-    ui_draw_text(14, 32, "SOUND", COLOR_TEXT);
-    ui_draw_text(58, 32, !s->sound_enabled ? "OFF" : audio_available ? "ON" : "N A", COLOR_ACCENT);
-    ui_draw_text(14, 40, "BACK", COLOR_TEXT);
-    if (cursor < 4) ui_draw_text(8, 16 + 8 * cursor, ">", COLOR_ACCENT);
+    ui_draw_text(14, 32, "BACK", COLOR_TEXT);
+    if (cursor < 3) ui_draw_text(8, 16 + 8 * cursor, ">", COLOR_ACCENT);
 }
 void ui_draw_attract(void)
 {

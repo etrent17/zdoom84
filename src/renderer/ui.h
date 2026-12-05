@@ -10,6 +10,6 @@ void ui_draw_gameplay(const gameplay_state *state, const char *level_name,
                       const char *status);
 void ui_draw_transition(const char *level_name);
 void ui_draw_attract(void);
-void ui_draw_options(const game_settings *settings, uint8_t cursor, int audio_available);
+void ui_draw_options(const game_settings *settings, uint8_t cursor);
 
 #endif
