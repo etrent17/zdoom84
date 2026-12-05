@@ -17,10 +17,16 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Run host renderer tests
+      - name: Run host renderer and scaler tests
         run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic             -Isrc tests/test_renderer.c src/renderer/renderer.c             -o "$RUNNER_TEMP/renderer-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Isrc tests/test_renderer.c src/renderer/renderer.c \
+            -o "$RUNNER_TEMP/renderer-tests"
           "$RUNNER_TEMP/renderer-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic \
+            -Isrc tests/test_scaler.c src/platform/scaler.c \
+            -o "$RUNNER_TEMP/scaler-tests"
+          "$RUNNER_TEMP/scaler-tests"
 
       - name: Install CEdev
         shell: bash
