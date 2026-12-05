@@ -10,7 +10,8 @@ trap 'rm -rf "$tmp"' EXIT
 strict="-std=c99 -Wall -Wextra -Werror -pedantic"
 src="$root/src/renderer/renderer.c"
 world_src="$root/src/world/map.c $root/src/world/collision.c"
-raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $world_src"
+raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $world_src"
+object_src="$root/src/world/objects.c $raycaster_src"
 
 echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
@@ -31,6 +32,10 @@ cc $strict -O2 -I"$root/src" "$root/tests/test_renderer_exhaustive.c" "$src" -o 
 echo "== raycaster tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_raycaster.c" $raycaster_src -o "$tmp/raycaster"
 "$tmp/raycaster"
+
+echo "== object tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_objects.c" $object_src -o "$tmp/objects"
+"$tmp/objects"
 
 echo "== memory contract"
 sh "$root/tests/check_memory.sh"

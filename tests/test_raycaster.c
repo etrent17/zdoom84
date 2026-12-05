@@ -59,7 +59,7 @@ static void test_render_stats_and_frame(void)
     map_reset();
     raycaster_init_player(&player);
     stats.frame = 0;
-    raycaster_render(&player, &stats);
+    raycaster_render(&player, 0, &stats);
     frame = renderer_framebuffer();
 
     check(stats.columns == ZDOOM84_LOGICAL_WIDTH, "one ray is cast per column");

@@ -1,6 +1,7 @@
 #include "platform/ce_platform.h"
 #include "renderer/raycaster.h"
 #include "renderer/renderer.h"
+#include "world/objects.h"
 
 #include <sys/timers.h>
 #include <ti/getcsc.h>
@@ -20,11 +21,13 @@ int main(void)
 {
     raycaster_player player;
     raycaster_stats stats;
+    object_world world;
     int debug = 0;
     uint8_t key;
 
     ce_platform_begin();
     raycaster_init_player(&player);
+    objects_init(&world);
     stats.frame = 0;
 
     for (;;)
@@ -55,8 +58,13 @@ int main(void)
         {
             debug = !debug;
         }
+        else if (key == sk_Enter)
+        {
+            objects_fire(&world, &player);
+        }
 
-        raycaster_render(&player, &stats);
+        objects_update(&world, &player);
+        raycaster_render(&player, &world, &stats);
         if (debug)
         {
             draw_debug_bar(&stats);

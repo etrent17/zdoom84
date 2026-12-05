@@ -5,6 +5,8 @@
 
 #include "world/collision.h"
 
+struct object_world;
+
 #define RAYCASTER_FULL_TURN 65536u
 #define RAYCASTER_FOV (RAYCASTER_FULL_TURN / 4u)
 #define RAYCASTER_FRAME_MS 16u
@@ -27,6 +29,8 @@ typedef struct
 void raycaster_init_player(raycaster_player *player);
 void raycaster_move_player(raycaster_player *player, int32_t distance);
 void raycaster_turn_player(raycaster_player *player, int16_t turns);
-void raycaster_render(const raycaster_player *player, raycaster_stats *stats);
+void raycaster_render(const raycaster_player *player,
+                      const struct object_world *world,
+                      raycaster_stats *stats);
 
 #endif
