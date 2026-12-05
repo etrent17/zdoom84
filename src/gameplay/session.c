@@ -1,0 +1,143 @@
+#include "session.h"
+#include "level_selection.h"
+#include "renderer/ui.h"
+#include "world/levels.h"
+#include <string.h>
+
+static void start_level(game_session *s, uint8_t level_id)
+{
+    const level_definition_t *level;
+    unsigned i;
+    gameplay_load_level(&s->game, level_id);
+    level = gameplay_current_level(&s->game);
+    if (!level || !gameplay_activate_current_level(&s->game)) { s->running = 0; return; }
+    s->player.position.x = level->spawn_x * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    s->player.position.y = level->spawn_y * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    s->player.angle = 0;
+    s->game.enemy_count = 0;
+    s->pickups_taken = 0;
+    for (i = 0; i < level->object_count; ++i) {
+        const level_object_spawn_t *o = &level->objects[i];
+        if (o->type == LEVEL_OBJECT_ENEMY && s->game.enemy_count < GAMEPLAY_MAX_ENEMIES) {
+            game_object_t *enemy = &s->game.enemies[s->game.enemy_count++];
+            objects_spawn_enemy(enemy, o->x * OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2,
+                                o->y * OBJECTS_FIXED_ONE + OBJECTS_FIXED_ONE / 2,
+                                o->amount, 0, 0);
+        }
+    }
+}
+static void new_game(game_session *s)
+{
+    gameplay_init(&s->game);
+    start_level(s, 0);
+    gameplay_close_menu(&s->game);
+}
+void session_init(game_session *s)
+{
+    if (!s) return;
+    memset(s, 0, sizeof(*s));
+    s->running = 1;
+    gameplay_init(&s->game);
+    start_level(s, 0);
+    gameplay_open_menu(&s->game, MENU_TITLE);
+}
+static void world_objects(game_session *s)
+{
+    const level_definition_t *level = gameplay_current_level(&s->game);
+    unsigned i, count = 0;
+    memset(&s->visible, 0, sizeof(s->visible));
+    for (i = 0; i < s->game.enemy_count && count < OBJECT_MAX_COUNT; ++i) {
+        const game_object_t *enemy = &s->game.enemies[i];
+        if (!objects_should_render_enemy(enemy)) continue;
+        s->visible.items[count] = *enemy;
+        s->visible.items[count].type = OBJECT_ENEMY;
+        s->visible.items[count].x = enemy->x * (COLLISION_UNITS_PER_TILE / OBJECTS_FIXED_ONE);
+        s->visible.items[count].y = enemy->y * (COLLISION_UNITS_PER_TILE / OBJECTS_FIXED_ONE);
+        ++count;
+    }
+    if (!level) return;
+    for (i = 0; i < level->object_count && count < OBJECT_MAX_COUNT; ++i) {
+        const level_object_spawn_t *o = &level->objects[i];
+        if (o->type == LEVEL_OBJECT_ENEMY || (s->pickups_taken & (1u << i))) continue;
+        s->visible.items[count].active = 1;
+        s->visible.items[count].type = OBJECT_PICKUP;
+        s->visible.items[count].x = o->x * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+        s->visible.items[count].y = o->y * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+        ++count;
+    }
+}
+static void check_tile(game_session *s)
+{
+    const level_definition_t *level = gameplay_current_level(&s->game);
+    int x = (int)(s->player.position.x / COLLISION_UNITS_PER_TILE);
+    int y = (int)(s->player.position.y / COLLISION_UNITS_PER_TILE);
+    unsigned i;
+    if (!level) return;
+    for (i = 0; i < level->object_count; ++i) {
+        const level_object_spawn_t *o = &level->objects[i];
+        if (o->x != x || o->y != y || (s->pickups_taken & (1u << i))) continue;
+        if (o->type == LEVEL_OBJECT_HEALTH && s->game.player.health < s->game.player.max_health) {
+            gameplay_heal_player(&s->game, o->amount); s->pickups_taken |= (uint8_t)(1u << i);
+        } else if (o->type == LEVEL_OBJECT_AMMO && gameplay_add_ammo(&s->game, 0, o->amount)) {
+            s->pickups_taken |= (uint8_t)(1u << i);
+        }
+    }
+    if (x == level->exit_x && y == level->exit_y) {
+        if (s->game.level_id + 1u < LEVEL_COUNT) start_level(s, s->game.level_id + 1u);
+        else gameplay_open_menu(&s->game, MENU_TITLE);
+    }
+}
+static void fire(game_session *s)
+{
+    const level_definition_t *level = gameplay_current_level(&s->game);
+    unsigned i;
+    int target = -1;
+    int32_t best = INT32_MAX;
+    int32_t px = s->player.position.x / (COLLISION_UNITS_PER_TILE / OBJECTS_FIXED_ONE);
+    int32_t py = s->player.position.y / (COLLISION_UNITS_PER_TILE / OBJECTS_FIXED_ONE);
+    for (i = 0; level && i < s->game.enemy_count; ++i) {
+        game_object_t *e = &s->game.enemies[i];
+        int32_t dx = e->x - px, dy = e->y - py;
+        int32_t dist = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+        if (objects_should_render_enemy(e) && e->state != ENEMY_STATE_DEAD && dist < best &&
+            objects_has_line_of_sight(&level->map, px, py, e->x, e->y)) { best = dist; target = (int)i; }
+    }
+    if (target >= 0) gameplay_fire_weapon(&s->game, target);
+}
+void session_input_event(game_session *s, session_input input)
+{
+    if (!s || !s->running || input == SESSION_NONE) return;
+    if (s->game.menu != MENU_NONE) {
+        unsigned items = s->game.menu == MENU_PAUSE ? 3u : 2u;
+        if (input == SESSION_UP) gameplay_move_menu_cursor(&s->game, -1, (uint8_t)items);
+        else if (input == SESSION_DOWN) gameplay_move_menu_cursor(&s->game, 1, (uint8_t)items);
+        else if (input == SESSION_BACK && s->game.menu == MENU_PAUSE) gameplay_close_menu(&s->game);
+        else if (input == SESSION_SELECT) {
+            if (s->game.menu == MENU_TITLE || s->game.menu == MENU_DEAD) {
+                if (s->game.menu_cursor == 0) new_game(s); else s->running = 0;
+            } else if (s->game.menu == MENU_PAUSE) {
+                if (s->game.menu_cursor == 0) gameplay_close_menu(&s->game);
+                else if (s->game.menu_cursor == 1) gameplay_open_menu(&s->game, MENU_TITLE);
+                else s->running = 0;
+            }
+        }
+        return;
+    }
+    if (input == SESSION_BACK) { gameplay_open_menu(&s->game, MENU_PAUSE); return; }
+    if (input == SESSION_UP) raycaster_move_player(&s->player, COLLISION_UNITS_PER_TILE / 8);
+    else if (input == SESSION_DOWN) raycaster_move_player(&s->player, -COLLISION_UNITS_PER_TILE / 8);
+    else if (input == SESSION_LEFT) raycaster_turn_player(&s->player, -2048);
+    else if (input == SESSION_RIGHT) raycaster_turn_player(&s->player, 2048);
+    else if (input == SESSION_FIRE) fire(s);
+    gameplay_tick(&s->game);
+    check_tile(s);
+}
+void session_render(game_session *s)
+{
+    const level_definition_t *level;
+    if (!s) return;
+    level = gameplay_current_level(&s->game);
+    world_objects(s);
+    raycaster_render(&s->player, &s->visible, &s->stats);
+    ui_draw_gameplay(&s->game, level ? level->name : 0, 0);
+}
