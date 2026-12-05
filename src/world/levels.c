@@ -113,7 +113,8 @@ int levels_validate(const level_definition_t *level)
 {
     int index;
     if (level == 0 || level->name == 0 || level->author == 0 ||
-        level->map.tiles == 0 || (level->object_count != 0 && level->objects == 0) ||\n        level->map.width != MAP_WIDTH ||
+        level->map.tiles == 0 || (level->object_count != 0 && level->objects == 0) ||
+        level->map.width != MAP_WIDTH ||
         level->map.height != MAP_HEIGHT || level->object_count > LEVEL_MAX_OBJECTS ||
         level->next_level >= LEVEL_COUNT || level->spawn_x >= MAP_WIDTH ||
         level->spawn_y >= MAP_HEIGHT || level->exit_x >= MAP_WIDTH ||
