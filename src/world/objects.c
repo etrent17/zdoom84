@@ -1,137 +1,424 @@
 #include "objects.h"
 
-#include "map.h"
+#include <stddef.h>
 
-#define FIXED_ONE COLLISION_UNITS_PER_TILE
-#define PROJECTILE_SPEED (FIXED_ONE / 4)
+#include "collision.h"
 
-/* Kept in sync with the raycaster's compact integer angle approximation. */
-static int32_t sine(uint16_t angle)
-{
-    uint32_t phase = angle;
-    uint32_t half;
-    int32_t value;
+static int clamp_non_negative(int value) {
+    return value < 0 ? 0 : value;
+}
 
-    if (phase >= 32768u)
-    {
-        half = phase - 32768u;
-        value = (int32_t)(half * (32768u - half) / 4096u);
-        return -value;
+static int32_t abs_i32(int32_t v) {
+    return v < 0 ? -v : v;
+}
+
+static uint32_t isqrt_u32(uint32_t n) {
+    uint32_t root = 0;
+    uint32_t bit = 1u << 30;
+
+    while (bit > n) {
+        bit >>= 2;
     }
-    return (int32_t)(phase * (32768u - phase) / 4096u);
+
+    while (bit != 0) {
+        if (n >= root + bit) {
+            n -= root + bit;
+            root = (root >> 1) + bit;
+        } else {
+            root >>= 1;
+        }
+        bit >>= 2;
+    }
+
+    return root;
 }
 
-static int32_t cosine(uint16_t angle)
-{
-    return sine((uint16_t)(angle + 16384u));
+static bool map_tile_blocks_sight_or_move(const world_map_t *map, int tile_x, int tile_y) {
+    if (map == NULL) {
+        return true;
+    }
+    if (tile_x < 0 || tile_y < 0 || tile_x >= map->width || tile_y >= map->height) {
+        return true;
+    }
+    return map_is_solid(map, tile_x, tile_y);
 }
 
-void objects_init(object_world *world)
-{
-    int i;
+static bool can_occupy_position(const world_map_t *map,
+                                int32_t x,
+                                int32_t y,
+                                int32_t radius) {
+    int32_t r = radius > 0 ? radius : OBJECTS_DEFAULT_ENEMY_RADIUS;
 
-    if (world == 0)
-    {
+    if (collision_point_blocked(map, x - r, y - r)) {
+        return false;
+    }
+    if (collision_point_blocked(map, x + r, y - r)) {
+        return false;
+    }
+    if (collision_point_blocked(map, x - r, y + r)) {
+        return false;
+    }
+    if (collision_point_blocked(map, x + r, y + r)) {
+        return false;
+    }
+
+    return true;
+}
+
+static void reset_attack_event(enemy_attack_event_t *evt,
+                               int source_id,
+                               int target_id,
+                               int32_t x,
+                               int32_t y) {
+    if (evt == NULL) {
         return;
     }
-    world->fire_cooldown = 0;
-    for (i = 0; i < OBJECT_MAX_COUNT; ++i)
-    {
-        world->items[i].active = 0;
-        world->items[i].type = OBJECT_NONE;
-    }
-
-    objects_spawn(world, OBJECT_ENEMY, 10 * FIXED_ONE, 4 * FIXED_ONE + FIXED_ONE / 2);
-    objects_spawn(world, OBJECT_PICKUP, 5 * FIXED_ONE, 8 * FIXED_ONE);
+    evt->triggered = false;
+    evt->source_id = source_id;
+    evt->target_id = target_id;
+    evt->x = x;
+    evt->y = y;
 }
 
-int objects_spawn(object_world *world, object_type type, int32_t x, int32_t y)
-{
-    int i;
+static void move_toward_target(game_object_t *obj,
+                               const world_map_t *map,
+                               int32_t target_x,
+                               int32_t target_y) {
+    int32_t dx = target_x - obj->x;
+    int32_t dy = target_y - obj->y;
+    if (dx == 0 && dy == 0) {
+        return;
+    }
 
-    if (world == 0 || type == OBJECT_NONE)
-    {
+    uint32_t dist_sq = (uint32_t)((int64_t)dx * dx + (int64_t)dy * dy);
+    uint32_t dist = isqrt_u32(dist_sq);
+    if (dist == 0) {
+        return;
+    }
+
+    int32_t speed = obj->move_speed > 0 ? obj->move_speed : OBJECTS_DEFAULT_CHASE_SPEED;
+    int32_t step = (dist < (uint32_t)speed) ? (int32_t)dist : speed;
+
+    int32_t step_x = (int32_t)(((int64_t)dx * step) / (int64_t)dist);
+    int32_t step_y = (int32_t)(((int64_t)dy * step) / (int64_t)dist);
+
+    if (step_x == 0 && dx != 0) {
+        step_x = (dx > 0) ? 1 : -1;
+    }
+    if (step_y == 0 && dy != 0) {
+        step_y = (dy > 0) ? 1 : -1;
+    }
+
+    int32_t candidate_x = obj->x + step_x;
+    if (can_occupy_position(map, candidate_x, obj->y, obj->radius)) {
+        obj->x = candidate_x;
+    }
+
+    int32_t candidate_y = obj->y + step_y;
+    if (can_occupy_position(map, obj->x, candidate_y, obj->radius)) {
+        obj->y = candidate_y;
+    }
+}
+
+int objects_spawn_enemy(game_object_t *obj,
+                        int32_t x,
+                        int32_t y,
+                        int health,
+                        int attack_cooldown,
+                        int target_id) {
+    if (obj == NULL) {
         return -1;
     }
-    for (i = 0; i < OBJECT_MAX_COUNT; ++i)
-    {
-        if (!world->items[i].active)
-        {
-            world->items[i].active = 1;
-            world->items[i].type = (uint8_t)type;
-            world->items[i].x = x;
-            world->items[i].y = y;
-            world->items[i].vx = 0;
-            world->items[i].vy = 0;
-            world->items[i].ttl = 0;
-            return i;
-        }
-    }
-    return -1;
+
+    obj->x = x;
+    obj->y = y;
+    obj->radius = OBJECTS_DEFAULT_ENEMY_RADIUS;
+    obj->move_speed = OBJECTS_DEFAULT_CHASE_SPEED;
+    obj->attack_range = OBJECTS_DEFAULT_ATTACK_RANGE;
+    obj->health = health > 0 ? health : OBJECTS_DEFAULT_ENEMY_HEALTH;
+    obj->state = ENEMY_STATE_IDLE;
+    obj->state_timer = 0;
+    obj->attack_cooldown = attack_cooldown >= 0
+                               ? attack_cooldown
+                               : OBJECTS_DEFAULT_ATTACK_COOLDOWN_TICKS;
+    obj->target_id = target_id;
+
+    return 0;
 }
 
-void objects_fire(object_world *world, const raycaster_player *player)
-{
-    int i;
+bool objects_transition_enemy_state(game_object_t *obj,
+                                    enemy_state_t next_state,
+                                    int state_timer) {
+    if (obj == NULL) {
+        return false;
+    }
 
-    if (world == 0 || player == 0 || world->fire_cooldown != 0)
-    {
+    if (obj->state == ENEMY_STATE_REMOVED && next_state != ENEMY_STATE_REMOVED) {
+        return false;
+    }
+
+    if (next_state == ENEMY_STATE_DEAD) {
+        obj->health = 0;
+    }
+
+    obj->state = next_state;
+    obj->state_timer = clamp_non_negative(state_timer);
+
+    if (next_state == ENEMY_STATE_REMOVED) {
+        obj->state_timer = 0;
+        obj->attack_cooldown = 0;
+    }
+
+    return true;
+}
+
+void objects_step_enemy_tick(game_object_t *obj) {
+    if (obj == NULL || obj->state == ENEMY_STATE_REMOVED) {
         return;
     }
-    i = objects_spawn(world, OBJECT_PROJECTILE, player->position.x,
-                      player->position.y);
-    if (i >= 0)
-    {
-        world->items[i].vx = (int32_t)(((int64_t)cosine(player->angle) *
-                                        PROJECTILE_SPEED) / FIXED_ONE);
-        world->items[i].vy = (int32_t)(((int64_t)sine(player->angle) *
-                                        PROJECTILE_SPEED) / FIXED_ONE);
-        world->items[i].ttl = OBJECT_PROJECTILE_TTL;
-        world->fire_cooldown = 4;
+
+    if (obj->state_timer > 0) {
+        obj->state_timer -= 1;
+    }
+
+    if (obj->attack_cooldown > 0) {
+        obj->attack_cooldown -= 1;
+    }
+
+    if (obj->state == ENEMY_STATE_DEAD && obj->state_timer == 0) {
+        objects_transition_enemy_state(obj, ENEMY_STATE_REMOVED, 0);
     }
 }
 
-void objects_update(object_world *world, const raycaster_player *player)
-{
-    int i;
+void objects_tick_enemy_timers(game_object_t *obj, uint32_t elapsed_ms) {
+    uint32_t ticks = 0;
 
-    (void)player;
-    if (world == 0)
-    {
+    if (obj == NULL || obj->state == ENEMY_STATE_REMOVED) {
         return;
     }
-    if (world->fire_cooldown != 0)
-    {
-        --world->fire_cooldown;
-    }
-    for (i = 0; i < OBJECT_MAX_COUNT; ++i)
-    {
-        game_object *object = &world->items[i];
-        int tile_x;
-        int tile_y;
 
-        if (!object->active || object->type != OBJECT_PROJECTILE)
-        {
-            continue;
-        }
-        tile_x = (int)((object->x + object->vx) / FIXED_ONE);
-        tile_y = (int)((object->y + object->vy) / FIXED_ONE);
-        if (map_is_wall(tile_x, tile_y))
-        {
-            object->active = 0;
-            object->type = OBJECT_NONE;
-            continue;
-        }
-        object->x += object->vx;
-        object->y += object->vy;
-        if (object->ttl > 0)
-        {
-            --object->ttl;
-        }
-        if (object->ttl == 0)
-        {
-            object->active = 0;
-            object->type = OBJECT_NONE;
+    ticks = elapsed_ms / OBJECTS_FRAME_STEP_MS;
+    for (uint32_t i = 0; i < ticks; ++i) {
+        objects_step_enemy_tick(obj);
+        if (obj->state == ENEMY_STATE_REMOVED) {
+            break;
         }
     }
+}
+
+bool objects_has_line_of_sight(const world_map_t *map,
+                               int32_t x0,
+                               int32_t y0,
+                               int32_t x1,
+                               int32_t y1) {
+    int map_x = x0 >> OBJECTS_FIXED_SHIFT;
+    int map_y = y0 >> OBJECTS_FIXED_SHIFT;
+    int target_x = x1 >> OBJECTS_FIXED_SHIFT;
+    int target_y = y1 >> OBJECTS_FIXED_SHIFT;
+
+    if (map_tile_blocks_sight_or_move(map, map_x, map_y) ||
+        map_tile_blocks_sight_or_move(map, target_x, target_y)) {
+        return false;
+    }
+
+    if (map_x == target_x && map_y == target_y) {
+        return true;
+    }
+
+    int32_t dx = x1 - x0;
+    int32_t dy = y1 - y0;
+    int32_t abs_dx = abs_i32(dx);
+    int32_t abs_dy = abs_i32(dy);
+
+    int step_x = (dx >= 0) ? 1 : -1;
+    int step_y = (dy >= 0) ? 1 : -1;
+
+    int32_t frac_x = x0 & (OBJECTS_FIXED_ONE - 1);
+    int32_t frac_y = y0 & (OBJECTS_FIXED_ONE - 1);
+
+    int64_t dist_to_next_x = (dx >= 0) ? (OBJECTS_FIXED_ONE - frac_x) : frac_x;
+    int64_t dist_to_next_y = (dy >= 0) ? (OBJECTS_FIXED_ONE - frac_y) : frac_y;
+
+    int64_t t_max_x = (abs_dx == 0) ? INT64_MAX : dist_to_next_x * (int64_t)abs_dy;
+    int64_t t_max_y = (abs_dy == 0) ? INT64_MAX : dist_to_next_y * (int64_t)abs_dx;
+    int64_t t_delta_x = (abs_dx == 0) ? INT64_MAX : (int64_t)OBJECTS_FIXED_ONE * (int64_t)abs_dy;
+    int64_t t_delta_y = (abs_dy == 0) ? INT64_MAX : (int64_t)OBJECTS_FIXED_ONE * (int64_t)abs_dx;
+
+    int max_steps = map->width + map->height + 2;
+    for (int step = 0; step < max_steps; ++step) {
+        if (t_max_x < t_max_y) {
+            map_x += step_x;
+            t_max_x += t_delta_x;
+        } else if (t_max_y < t_max_x) {
+            map_y += step_y;
+            t_max_y += t_delta_y;
+        } else {
+            if (map_tile_blocks_sight_or_move(map, map_x + step_x, map_y) ||
+                map_tile_blocks_sight_or_move(map, map_x, map_y + step_y)) {
+                return false;
+            }
+            map_x += step_x;
+            map_y += step_y;
+            t_max_x += t_delta_x;
+            t_max_y += t_delta_y;
+        }
+
+        if (map_tile_blocks_sight_or_move(map, map_x, map_y)) {
+            return false;
+        }
+
+        if (map_x == target_x && map_y == target_y) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void objects_update_enemy_idle(game_object_t *obj,
+                               const world_map_t *map,
+                               int32_t target_x,
+                               int32_t target_y) {
+    if (obj == NULL || obj->state != ENEMY_STATE_IDLE) {
+        return;
+    }
+
+    if (obj->state_timer > 0) {
+        return;
+    }
+
+    if (objects_has_line_of_sight(map, obj->x, obj->y, target_x, target_y)) {
+        objects_transition_enemy_state(obj, ENEMY_STATE_CHASING, 0);
+    } else {
+        obj->state_timer = OBJECTS_IDLE_LOS_INTERVAL_TICKS;
+    }
+}
+
+void objects_update_enemy_chase(game_object_t *obj,
+                                const world_map_t *map,
+                                int32_t target_x,
+                                int32_t target_y) {
+    if (obj == NULL || obj->state != ENEMY_STATE_CHASING) {
+        return;
+    }
+
+    move_toward_target(obj, map, target_x, target_y);
+}
+
+bool objects_enemy_in_attack_range(const game_object_t *obj,
+                                   int32_t target_x,
+                                   int32_t target_y) {
+    if (obj == NULL) {
+        return false;
+    }
+
+    int32_t range = obj->attack_range > 0 ? obj->attack_range : OBJECTS_DEFAULT_ATTACK_RANGE;
+    int64_t dx = (int64_t)target_x - (int64_t)obj->x;
+    int64_t dy = (int64_t)target_y - (int64_t)obj->y;
+    int64_t dist_sq = dx * dx + dy * dy;
+    int64_t range_sq = (int64_t)range * (int64_t)range;
+
+    return dist_sq <= range_sq;
+}
+
+void objects_damage_enemy(game_object_t *obj, int damage, int hurt_ticks, int dead_ticks) {
+    if (obj == NULL || damage <= 0) {
+        return;
+    }
+
+    if (obj->state == ENEMY_STATE_DEAD || obj->state == ENEMY_STATE_REMOVED) {
+        return;
+    }
+
+    obj->health -= damage;
+    if (obj->health <= 0) {
+        int duration = dead_ticks > 0 ? dead_ticks : OBJECTS_DEFAULT_DEAD_TICKS;
+        objects_transition_enemy_state(obj, ENEMY_STATE_DEAD, duration);
+        return;
+    }
+
+    int pause_ticks = hurt_ticks > 0 ? hurt_ticks : OBJECTS_DEFAULT_HURT_TICKS;
+    objects_transition_enemy_state(obj, ENEMY_STATE_HURT, pause_ticks);
+}
+
+void objects_update_enemy(game_object_t *obj,
+                          int enemy_id,
+                          const world_map_t *map,
+                          int32_t target_x,
+                          int32_t target_y,
+                          enemy_attack_event_t *attack_event) {
+    if (obj == NULL) {
+        reset_attack_event(attack_event, enemy_id, -1, 0, 0);
+        return;
+    }
+
+    reset_attack_event(attack_event, enemy_id, obj->target_id, obj->x, obj->y);
+
+    if (obj->state == ENEMY_STATE_REMOVED) {
+        return;
+    }
+
+    if (obj->state == ENEMY_STATE_DEAD) {
+        if (obj->state_timer == 0) {
+            objects_transition_enemy_state(obj, ENEMY_STATE_REMOVED, 0);
+        }
+        return;
+    }
+
+    if (obj->state == ENEMY_STATE_HURT) {
+        if (obj->state_timer == 0) {
+            bool visible = objects_has_line_of_sight(map, obj->x, obj->y, target_x, target_y);
+            objects_transition_enemy_state(
+                obj, visible ? ENEMY_STATE_CHASING : ENEMY_STATE_IDLE, 0);
+        }
+        return;
+    }
+
+    if (obj->state == ENEMY_STATE_IDLE) {
+        objects_update_enemy_idle(obj, map, target_x, target_y);
+        return;
+    }
+
+    if (obj->state == ENEMY_STATE_ATTACKING) {
+        if (obj->state_timer == 0) {
+            bool visible = objects_has_line_of_sight(map, obj->x, obj->y, target_x, target_y);
+            objects_transition_enemy_state(
+                obj, visible ? ENEMY_STATE_CHASING : ENEMY_STATE_IDLE, 0);
+        }
+        return;
+    }
+
+    /* ENEMY_STATE_CHASING */
+    bool visible = objects_has_line_of_sight(map, obj->x, obj->y, target_x, target_y);
+    bool in_range = objects_enemy_in_attack_range(obj, target_x, target_y);
+
+    if (visible && in_range) {
+        if (obj->attack_cooldown == 0) {
+            int cooldown = OBJECTS_DEFAULT_ATTACK_COOLDOWN_TICKS;
+            obj->attack_cooldown = cooldown;
+            objects_transition_enemy_state(obj, ENEMY_STATE_ATTACKING, 4);
+
+            if (attack_event != NULL) {
+                attack_event->triggered = true;
+                attack_event->source_id = enemy_id;
+                attack_event->target_id = obj->target_id;
+                attack_event->x = obj->x;
+                attack_event->y = obj->y;
+            }
+        }
+        return;
+    }
+
+    if (visible) {
+        move_toward_target(obj, map, target_x, target_y);
+    } else {
+        objects_transition_enemy_state(obj, ENEMY_STATE_IDLE, OBJECTS_IDLE_LOS_INTERVAL_TICKS);
+    }
+}
+
+bool objects_should_render_enemy(const game_object_t *obj) {
+    if (obj == NULL) {
+        return false;
+    }
+    return obj->state != ENEMY_STATE_REMOVED;
 }
