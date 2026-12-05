@@ -1,17 +1,102 @@
 {
   "version": 1,
   "id_ranges": {
-    "map": [256, 511],
-    "sprite": [512, 767],
-    "interface": [768, 1023],
-    "sound": [1024, 1279]
+    "map": [
+      256,
+      511
+    ],
+    "sprite": [
+      512,
+      767
+    ],
+    "interface": [
+      768,
+      1023
+    ],
+    "sound": [
+      1024,
+      1279
+    ]
   },
   "assets": [
-    {"id": 256, "kind": "map", "name": "training", "reserved": true},
-    {"id": 512, "kind": "sprite", "name": "scout_idle", "reserved": true},
-    {"id": 513, "kind": "sprite", "name": "medkit", "reserved": true},
-    {"id": 768, "kind": "interface", "name": "title", "reserved": true},
-    {"id": 769, "kind": "interface", "name": "hud", "reserved": true},
-    {"id": 1024, "kind": "sound", "name": "menu_move", "reserved": true}
+    {
+      "id": 256,
+      "kind": "map",
+      "name": "training",
+      "reserved": true
+    },
+    {
+      "id": 512,
+      "kind": "sprite",
+      "name": "scout_idle",
+      "source": "assets/sprites/source/scout_idle.ppm",
+      "generated": "src/assets/generated/scout_idle.h",
+      "generated_from": "assets/sprites/source/scout_idle.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 5
+    },
+    {
+      "id": 513,
+      "kind": "sprite",
+      "name": "medkit",
+      "source": "assets/sprites/source/medkit.ppm",
+      "generated": "src/assets/generated/medkit.h",
+      "generated_from": "assets/sprites/source/medkit.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 4
+    },
+    {
+      "id": 768,
+      "kind": "interface",
+      "name": "title",
+      "reserved": true
+    },
+    {
+      "id": 769,
+      "kind": "interface",
+      "name": "hud",
+      "reserved": true
+    },
+    {
+      "id": 1024,
+      "kind": "sound",
+      "name": "menu_move",
+      "reserved": true
+    },
+    {
+      "id": 514,
+      "kind": "sprite",
+      "name": "projectile",
+      "source": "assets/sprites/source/projectile.ppm",
+      "generated": "src/assets/generated/projectile.h",
+      "generated_from": "assets/sprites/source/projectile.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 4
+    },
+    {
+      "id": 515,
+      "kind": "sprite",
+      "name": "weapon",
+      "source": "assets/sprites/source/weapon.ppm",
+      "generated": "src/assets/generated/weapon.h",
+      "generated_from": "assets/sprites/source/weapon.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 3
+    },
+    {
+      "id": 516,
+      "kind": "sprite",
+      "name": "impact",
+      "source": "assets/sprites/source/impact.ppm",
+      "generated": "src/assets/generated/impact.h",
+      "generated_from": "assets/sprites/source/impact.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 3
+    }
   ]
 }

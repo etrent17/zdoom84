@@ -28,6 +28,18 @@ jobs:
             -o "$RUNNER_TEMP/scaler-tests"
           "$RUNNER_TEMP/scaler-tests"
 
+      - name: Run sprite asset tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_sprites.c src/renderer/sprites.c src/world/objects.c \
+            src/world/map.c src/world/collision.c -o "$RUNNER_TEMP/sprite-tests"
+          "$RUNNER_TEMP/sprite-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_sprite_render.c src/renderer/renderer.c src/renderer/raycaster.c \
+            src/renderer/sprites.c src/world/objects.c src/world/map.c src/world/collision.c \
+            -o "$RUNNER_TEMP/sprite-render-tests"
+          "$RUNNER_TEMP/sprite-render-tests"
+
       - name: Install CEdev
         shell: bash
         env:

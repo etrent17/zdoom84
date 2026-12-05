@@ -22,6 +22,14 @@ echo "== map tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map"
 "$tmp/map"
 
+echo "== sprite asset tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_sprites.c" "$root/src/renderer/sprites.c" "$root/src/world/objects.c" $world_src -o "$tmp/sprites"
+"$tmp/sprites"
+
+echo "== sprite rendering tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_sprite_render.c" $raycaster_src -o "$tmp/sprite-render"
+"$tmp/sprite-render"
+
 echo "== collision tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision"
 "$tmp/collision"
