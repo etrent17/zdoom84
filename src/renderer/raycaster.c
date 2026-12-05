@@ -86,7 +86,7 @@ void raycaster_move_player(raycaster_player *player, int32_t distance)
 }
 
 static void draw_objects(const raycaster_player *player,
-                         const object_world *world)
+                         const object_world *world, uint32_t frame_tick)
 {
     int order[OBJECT_MAX_COUNT];
     int count = 0;
@@ -132,6 +132,7 @@ static void draw_objects(const raycaster_player *player,
     {
         const game_object *object = &world->items[order[i]];
         const sprite_bitmap *sprite;
+        const sprite_frame *frame;
         int32_t dx = object->x - player->position.x;
         int32_t dy = object->y - player->position.y;
         int32_t depth = (int32_t)(((int64_t)dx * forward_x +
@@ -148,7 +149,14 @@ static void draw_objects(const raycaster_player *player,
         {
             continue;
         }
-        sprite = sprites_get((sprite_id)(object->type - OBJECT_ENEMY));
+        if (object->type < OBJECT_ENEMY || object->type > OBJECT_PROJECTILE)
+        {
+            continue;
+        }
+        frame = sprites_select_frame(
+            sprites_get_animation((sprite_id)(object->type - OBJECT_ENEMY)),
+            frame_tick, 0);
+        sprite = frame ? frame->bitmap : 0;
         if (sprite == 0)
         {
             continue;
@@ -167,7 +175,7 @@ static void draw_objects(const raycaster_player *player,
                 int sprite_x = (x * sprite->width) / size;
                 uint16_t depth_byte = depth > 16776960 ? 65535u :
                     (uint16_t)(depth >> 8);
-                if (sprites_pixel(sprite, sprite_x, sprite_y) &&
+                if (sprites_frame_pixel(frame, sprite_x, sprite_y) &&
                     screen_x >= 0 && screen_x < ZDOOM84_LOGICAL_WIDTH &&
                     screen_y >= 0 && screen_y < ZDOOM84_LOGICAL_HEIGHT &&
                     depth_byte < wall_depth[screen_x])
@@ -312,7 +320,7 @@ void raycaster_render(const raycaster_player *player,
 
     if (world != 0)
     {
-        draw_objects(player, world);
+        draw_objects(player, world, local.frame);
     }
 
     if (stats != 0)
