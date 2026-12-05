@@ -41,30 +41,45 @@ void zdoom84_step_world(game_object_t *enemies,
 
 #ifndef ZDOOM84_HOST_TEST
 #include "gameplay/session.h"
+#include "gameplay/pacing.h"
 #include "platform/ce_platform.h"
 #include "renderer/renderer.h"
-#include <ti/getcsc.h>
+#include <keypadc.h>
+#include <time.h>
 
-static session_input translate_key(uint8_t key) {
-    switch (key) {
-    case sk_Up: return SESSION_UP;
-    case sk_Down: return SESSION_DOWN;
-    case sk_Left: return SESSION_LEFT;
-    case sk_Right: return SESSION_RIGHT;
-    case sk_Enter: return SESSION_SELECT;
-    case sk_2nd: return SESSION_FIRE;
-    case sk_Clear: return SESSION_BACK;
-    default: return SESSION_NONE;
-    }
+static uint8_t read_keys(void) {
+    uint8_t keys = 0;
+    kb_Scan();
+    if (kb_Data[7] & kb_Up) keys |= SESSION_KEY(SESSION_UP);
+    if (kb_Data[7] & kb_Down) keys |= SESSION_KEY(SESSION_DOWN);
+    if (kb_Data[7] & kb_Left) keys |= SESSION_KEY(SESSION_LEFT);
+    if (kb_Data[7] & kb_Right) keys |= SESSION_KEY(SESSION_RIGHT);
+    if (kb_Data[6] & kb_Enter) keys |= SESSION_KEY(SESSION_SELECT);
+    if (kb_Data[1] & kb_2nd) keys |= SESSION_KEY(SESSION_FIRE);
+    if (kb_Data[6] & kb_Clear) keys |= SESSION_KEY(SESSION_BACK);
+    return keys;
 }
 int main(void) {
     static game_session session;
+    game_pacing pacing;
+    const uint32_t quantum = (uint32_t)(((uint64_t)CLOCKS_PER_SEC * SESSION_TICK_MS) / 1000u);
     session_init(&session);
     ce_platform_begin();
+    pacing_init(&pacing, (uint32_t)clock(), quantum);
+    session_render(&session);
+    ce_platform_present_logical(renderer_framebuffer());
     while (session.running) {
+        uint32_t now = (uint32_t)clock();
+        uint8_t keys = read_keys();
+        unsigned steps = 0;
+        pacing_update(&pacing, now);
+        while (steps < 4 && session.running && pacing_take_tick(&pacing)) {
+            session_tick(&session, keys);
+            ++steps;
+        }
+        if (!steps || !session.running) continue;
         session_render(&session);
         ce_platform_present_logical(renderer_framebuffer());
-        session_input_event(&session, translate_key(ce_platform_wait_key()));
     }
     ce_platform_end();
     return 0;
