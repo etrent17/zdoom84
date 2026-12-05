@@ -14,7 +14,7 @@ static int32_t abs_i32(int32_t v) {
 
 static uint32_t isqrt_u32(uint32_t n) {
     uint32_t root = 0;
-    uint32_t bit = 1u << 30;
+    uint32_t bit = UINT32_C(0x40000000);
 
     while (bit > n) {
         bit >>= 2;
