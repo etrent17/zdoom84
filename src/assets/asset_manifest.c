@@ -1,0 +1,31 @@
+#include "assets/asset_manifest.h"
+
+const asset_manifest_entry_t g_asset_manifest[] = {
+    {ASSET_ID_MAP_TRAINING, ASSET_KIND_MAP, ASSET_FLAG_RESERVED, "training"},
+    {ASSET_ID_SPRITE_SCOUT_IDLE, ASSET_KIND_SPRITE, ASSET_FLAG_RESERVED, "scout_idle"},
+    {ASSET_ID_SPRITE_MEDKIT, ASSET_KIND_SPRITE, ASSET_FLAG_RESERVED, "medkit"},
+    {ASSET_ID_INTERFACE_TITLE, ASSET_KIND_INTERFACE, ASSET_FLAG_RESERVED, "title"},
+    {ASSET_ID_INTERFACE_HUD, ASSET_KIND_INTERFACE, ASSET_FLAG_RESERVED, "hud"},
+    {ASSET_ID_SOUND_MENU_MOVE, ASSET_KIND_SOUND, ASSET_FLAG_RESERVED, "menu_move"}
+};
+
+const size_t g_asset_manifest_count =
+    sizeof(g_asset_manifest) / sizeof(g_asset_manifest[0]);
+
+const asset_manifest_entry_t *asset_manifest_find(uint16_t id) {
+    size_t index;
+
+    for (index = 0; index < g_asset_manifest_count; ++index) {
+        if (g_asset_manifest[index].id == id) {
+            return &g_asset_manifest[index];
+        }
+    }
+
+    return 0;
+}
+
+int asset_manifest_is_ready(uint16_t id) {
+    const asset_manifest_entry_t *entry = asset_manifest_find(id);
+
+    return entry != 0 && (entry->flags & ASSET_FLAG_RESERVED) == 0;
+}
