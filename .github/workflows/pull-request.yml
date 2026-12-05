@@ -56,6 +56,15 @@ jobs:
           make clean
           make
 
+      - name: Verify clean builds are byte-identical
+        run: |
+          cp bin/ZDOOM84.8xp "$RUNNER_TEMP/first-build.8xp"
+          sleep 2
+          make clean
+          make
+          cmp "$RUNNER_TEMP/first-build.8xp" bin/ZDOOM84.8xp
+          sha256sum "$RUNNER_TEMP/first-build.8xp" bin/ZDOOM84.8xp
+
       - name: Record build baseline
         shell: bash
         run: |
