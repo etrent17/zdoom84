@@ -17,74 +17,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Run host renderer and scaler tests
+      - name: Run full host test suite and memory check
+        shell: bash
         run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic \
-            -Isrc tests/test_renderer.c src/renderer/renderer.c \
-            -o "$RUNNER_TEMP/renderer-tests"
-          "$RUNNER_TEMP/renderer-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic \
-            -Isrc tests/test_scaler.c src/platform/scaler.c \
-            -o "$RUNNER_TEMP/scaler-tests"
-          "$RUNNER_TEMP/scaler-tests"
-
-      - name: Run palette and contrast tests
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_palette.c src/renderer/palette.c -o "$RUNNER_TEMP/palette-tests"
-          "$RUNNER_TEMP/palette-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_map.c src/world/map.c -o "$RUNNER_TEMP/map-tests"
-          "$RUNNER_TEMP/map-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_raycaster.c src/renderer/renderer.c src/renderer/raycaster.c \
-            src/renderer/sprites.c src/renderer/palette.c src/world/objects.c \
-            src/world/map.c src/world/collision.c -o "$RUNNER_TEMP/raycaster-tests"
-          "$RUNNER_TEMP/raycaster-tests"
-
-      - name: Run sprite asset tests
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_sprites.c src/renderer/sprites.c src/world/objects.c \
-            src/world/map.c src/world/collision.c -o "$RUNNER_TEMP/sprite-tests"
-          "$RUNNER_TEMP/sprite-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_sprite_render.c src/renderer/renderer.c src/renderer/raycaster.c src/renderer/palette.c \
-            src/renderer/sprites.c src/world/objects.c src/world/map.c src/world/collision.c \
-            -o "$RUNNER_TEMP/sprite-render-tests"
-          "$RUNNER_TEMP/sprite-render-tests"
-
-      - name: Run UI tests
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_ui.c src/renderer/ui.c src/renderer/renderer.c -o "$RUNNER_TEMP/ui-tests"
-          "$RUNNER_TEMP/ui-tests"
-
-      - name: Run game session tests
-        run: |
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_session.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/pacing.c src/gameplay/gameplay.c \
-            src/gameplay/level_selection.c src/world/levels.c src/world/map.c \
-            src/world/objects.c src/world/collision.c src/renderer/ui.c \
-            src/renderer/renderer.c src/renderer/raycaster.c src/renderer/sprites.c src/renderer/palette.c \
-            -o "$RUNNER_TEMP/session-tests"
-          "$RUNNER_TEMP/session-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_settings.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/gameplay.c \
-            src/gameplay/level_selection.c src/world/levels.c src/world/map.c src/world/objects.c \
-            src/world/collision.c src/renderer/ui.c src/renderer/renderer.c src/renderer/raycaster.c \
-            src/renderer/sprites.c src/renderer/palette.c -o "$RUNNER_TEMP/settings-tests"
-          "$RUNNER_TEMP/settings-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Itests/mocks -Isrc \
-            tests/test_settings_storage.c src/platform/settings_ce.c src/gameplay/settings.c -o "$RUNNER_TEMP/settings-storage-tests"
-          "$RUNNER_TEMP/settings-storage-tests"
-          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_campaign.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/gameplay.c \
-            src/gameplay/level_selection.c src/world/levels.c src/world/map.c \
-            src/world/objects.c src/world/collision.c src/renderer/ui.c \
-            src/renderer/renderer.c src/renderer/raycaster.c src/renderer/sprites.c src/renderer/palette.c \
-            -o "$RUNNER_TEMP/campaign-tests"
-          "$RUNNER_TEMP/campaign-tests"
+          set +e
+          export LEAK_SANITIZER_STATUS_FILE="$RUNNER_TEMP/leak-sanitizer-status"
+          tests/run_host_tests.sh
+          test_status=$?
+          leak_status="$(cat "$LEAK_SANITIZER_STATUS_FILE" 2>/dev/null || echo 'not reached')"
+          echo "LeakSanitizer: $leak_status"
+          {
+            echo '### Host test sanitizer coverage'
+            echo "LeakSanitizer: $leak_status"
+            echo "Host test exit code: $test_status"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$test_status"
 
       - name: Install CEdev
         shell: bash
@@ -93,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          api_url="https://api.github.com/repos/CE-Programming/toolchain/releases/latest"
+          api_url="https://api.github.com/repos/CE-Programming/toolchain/releases/tags/v15.0"
           auth_headers=(
             --header "Accept: application/vnd.github+json"
             --header "Authorization: Bearer ${GH_TOKEN}"
@@ -111,13 +58,59 @@ jobs:
           test -n "$config_path"
           echo "$(dirname "$config_path")" >> "$GITHUB_PATH"
 
-      - name: Check CEdev
-        run: cedev-config --version
+      - name: Assert CEdev version
+        run: |
+          version="$(cedev-config --version)"
+          echo "CEdev version: $version"
+          test "$version" = v15.0
 
       - name: Build
         run: |
           make clean
           make
 
-      - name: Verify output
-        run: test -s bin/ZDOOM84.8xp
+      - name: Verify clean builds are byte-identical
+        run: |
+          cp bin/ZDOOM84.8xp "$RUNNER_TEMP/first-build.8xp"
+          sleep 2
+          make clean
+          make
+          cmp "$RUNNER_TEMP/first-build.8xp" bin/ZDOOM84.8xp
+          sha256sum "$RUNNER_TEMP/first-build.8xp" bin/ZDOOM84.8xp
+
+      - name: Record build baseline
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s bin/ZDOOM84.8xp ]]; then
+            echo '### CE build baseline' >> "$GITHUB_STEP_SUMMARY"
+            echo 'No build output available.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          size="$(wc -c < bin/ZDOOM84.8xp | tr -d ' ')"
+          sha256="$(sha256sum bin/ZDOOM84.8xp | cut -d ' ' -f 1)"
+          jq -n --arg file 'bin/ZDOOM84.8xp' --argjson size "$size" --arg sha256 "$sha256" \
+            '{file: $file, size_bytes: $size, sha256: $sha256}' | tee "$RUNNER_TEMP/build-baseline.json"
+          {
+            echo '### CE build baseline'
+            echo '```json'
+            cat "$RUNNER_TEMP/build-baseline.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload raw CE program
+        if: always() && hashFiles('bin/ZDOOM84.8xp') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZDOOM84-8xp
+          path: bin/ZDOOM84.8xp
+          if-no-files-found: error
+
+      - name: Upload build metadata
+        if: always() && hashFiles('bin/ZDOOM84.8xp') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZDOOM84-build-baseline
+          path: ${{ runner.temp }}/build-baseline.json
+          if-no-files-found: error
