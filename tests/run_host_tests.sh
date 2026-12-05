@@ -18,6 +18,10 @@ echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
 "$tmp/basic"
 
+echo "== scaler tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_scaler.c" "$root/src/platform/scaler.c" -o "$tmp/scaler"
+"$tmp/scaler"
+
 echo "== palette and contrast tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_palette.c" "$root/src/renderer/palette.c" -o "$tmp/palette"
 "$tmp/palette"
@@ -25,6 +29,14 @@ cc $strict -O2 -I"$root/src" "$root/tests/test_palette.c" "$root/src/renderer/pa
 echo "== map tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map"
 "$tmp/map"
+
+echo "== level tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_levels.c" "$root/src/world/levels.c" "$root/src/world/map.c" -o "$tmp/levels"
+"$tmp/levels"
+
+echo "== level selection tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_level_selection.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" $gameplay_src -o "$tmp/level-selection"
+"$tmp/level-selection"
 
 echo "== sprite asset tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_sprites.c" "$root/src/renderer/sprites.c" "$root/src/world/objects.c" $world_src -o "$tmp/sprites"
