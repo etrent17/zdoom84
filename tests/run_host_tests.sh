@@ -90,6 +90,24 @@ echo "== memory contract"
 sh "$root/tests/check_memory.sh"
 
 if [ "${1:-}" != "--no-sanitizers" ]; then
+    # A real leak verifies runtime support as well as the detect_leaks setting.
+    cat > "$tmp/leak-probe.c" <<'EOF'
+#include <stdlib.h>
+int main(void) { return malloc(17) == NULL; }
+EOF
+    cc -O0 -fsanitize=address "$tmp/leak-probe.c" -o "$tmp/leak-probe"
+    leak_status=unavailable
+    set +e
+    LSAN_OPTIONS="${LSAN_OPTIONS:+$LSAN_OPTIONS:}exitcode=23" "$tmp/leak-probe" > "$tmp/leak-probe.log" 2>&1
+    leak_result=$?
+    set -e
+    if [ "$leak_result" -eq 23 ] && grep -q 'detected memory leaks' "$tmp/leak-probe.log"; then
+        leak_status=available
+    fi
+    echo "LeakSanitizer: $leak_status (runtime probe)"
+    if [ -n "${LEAK_SANITIZER_STATUS_FILE:-}" ]; then
+        printf '%s\n' "$leak_status" > "$LEAK_SANITIZER_STATUS_FILE"
+    fi
     echo "== exhaustive tests under ASan + UBSan"
     cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
         -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic-san"
@@ -103,6 +121,12 @@ if [ "${1:-}" != "--no-sanitizers" ]; then
     cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
         -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision-san"
     "$tmp/collision-san"
+else
+    leak_status=skipped
+    echo "LeakSanitizer: skipped (sanitizers disabled)"
+    if [ -n "${LEAK_SANITIZER_STATUS_FILE:-}" ]; then
+        printf '%s\n' "$leak_status" > "$LEAK_SANITIZER_STATUS_FILE"
+    fi
 fi
 
-echo "all host tests passed"
+echo "host tests passed; LeakSanitizer: $leak_status"
