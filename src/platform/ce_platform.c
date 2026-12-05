@@ -1,7 +1,10 @@
 #include "ce_platform.h"
 
 #include <graphx.h>
+#include <string.h>
 #include <ti/getcsc.h>
+
+static uint8_t logical_buffer[ZDOOM84_LOGICAL_WIDTH * ZDOOM84_LOGICAL_HEIGHT];
 
 void ce_platform_begin(void)
 {
@@ -52,4 +55,59 @@ uint8_t ce_platform_wait_key(void)
     } while (!key);
 
     return key;
+}
+
+void ce_platform_logical_clear(uint8_t color)
+{
+    memset(logical_buffer, color, sizeof(logical_buffer));
+}
+
+void ce_platform_logical_set_pixel(int x, int y, uint8_t color)
+{
+    if (x >= 0 && x < ZDOOM84_LOGICAL_WIDTH && y >= 0 && y < ZDOOM84_LOGICAL_HEIGHT)
+    {
+        logical_buffer[y * ZDOOM84_LOGICAL_WIDTH + x] = color;
+    }
+}
+
+void ce_platform_logical_fill_rect(int x, int y, int width, int height, uint8_t color)
+{
+    int row;
+    int column;
+
+    for (row = y; row < y + height; ++row)
+    {
+        for (column = x; column < x + width; ++column)
+        {
+            ce_platform_logical_set_pixel(column, row, color);
+        }
+    }
+}
+
+void ce_platform_logical_present(void)
+{
+    int logical_y;
+    int logical_x;
+    int scale_y;
+    int scale_x;
+
+    for (logical_y = 0; logical_y < ZDOOM84_LOGICAL_HEIGHT; ++logical_y)
+    {
+        for (logical_x = 0; logical_x < ZDOOM84_LOGICAL_WIDTH; ++logical_x)
+        {
+            uint8_t color = logical_buffer[logical_y * ZDOOM84_LOGICAL_WIDTH + logical_x];
+            int screen_x = ZDOOM84_LOGICAL_OFFSET_X + logical_x * ZDOOM84_LOGICAL_SCALE;
+            int screen_y = ZDOOM84_LOGICAL_OFFSET_Y + logical_y * ZDOOM84_LOGICAL_SCALE;
+
+            for (scale_y = 0; scale_y < ZDOOM84_LOGICAL_SCALE; ++scale_y)
+            {
+                for (scale_x = 0; scale_x < ZDOOM84_LOGICAL_SCALE; ++scale_x)
+                {
+                    gfx_vbuffer[screen_y + scale_y][screen_x + scale_x] = color;
+                }
+            }
+        }
+    }
+
+    gfx_SwapDraw();
 }
