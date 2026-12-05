@@ -49,7 +49,7 @@ jobs:
       - name: Run game session tests
         run: |
           cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
-            tests/test_session.c src/gameplay/session.c src/gameplay/gameplay.c \
+            tests/test_session.c src/gameplay/session.c src/gameplay/pacing.c src/gameplay/gameplay.c \
             src/gameplay/level_selection.c src/world/levels.c src/world/map.c \
             src/world/objects.c src/world/collision.c src/renderer/ui.c \
             src/renderer/renderer.c src/renderer/raycaster.c src/renderer/sprites.c \
