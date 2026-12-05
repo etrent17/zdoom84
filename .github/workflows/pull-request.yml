@@ -40,6 +40,12 @@ jobs:
             -o "$RUNNER_TEMP/sprite-render-tests"
           "$RUNNER_TEMP/sprite-render-tests"
 
+      - name: Run UI tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_ui.c src/renderer/ui.c src/renderer/renderer.c -o "$RUNNER_TEMP/ui-tests"
+          "$RUNNER_TEMP/ui-tests"
+
       - name: Install CEdev
         shell: bash
         env:
