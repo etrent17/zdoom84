@@ -1,79 +1,46 @@
-#include "platform/ce_platform.h"
-#include "renderer/raycaster.h"
-#include "renderer/renderer.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "renderer/sprites.h"
+#include "world/map.h"
 #include "world/objects.h"
 
-#include <sys/timers.h>
-#include <ti/getcsc.h>
+void zdoom84_step_world(game_object_t *enemies,
+                        int enemy_count,
+                        const world_map_t *map,
+                        int32_t target_x,
+                        int32_t target_y,
+                        uint32_t elapsed_ms,
+                        enemy_attack_event_t *attack_events,
+                        int max_events,
+                        int *out_event_count) {
+    int event_count = 0;
 
-static void draw_debug_bar(const raycaster_stats *stats)
-{
-    int width = stats->max_steps;
-
-    if (width > ZDOOM84_LOGICAL_WIDTH)
-    {
-        width = ZDOOM84_LOGICAL_WIDTH;
+    if (out_event_count != 0) {
+        *out_event_count = 0;
     }
-    renderer_draw_rect(0, 0, width, 1, 31);
+
+    if (enemies == 0 || enemy_count <= 0) {
+        return;
+    }
+
+    for (int i = 0; i < enemy_count; ++i) {
+        enemy_attack_event_t evt;
+        objects_tick_enemy_timers(&enemies[i], elapsed_ms);
+        objects_update_enemy(&enemies[i], i, map, target_x, target_y, &evt);
+
+        if (evt.triggered && attack_events != 0 && event_count < max_events) {
+            attack_events[event_count++] = evt;
+        }
+    }
+
+    if (out_event_count != 0) {
+        *out_event_count = event_count;
+    }
 }
 
-int main(void)
-{
-    raycaster_player player;
-    raycaster_stats stats;
-    object_world world;
-    int debug = 0;
-    uint8_t key;
-
-    ce_platform_begin();
-    raycaster_init_player(&player);
-    objects_init(&world);
-    stats.frame = 0;
-
-    for (;;)
-    {
-        key = ce_platform_poll_key();
-
-        if (key == sk_Clear)
-        {
-            break;
-        }
-        if (key == sk_Left)
-        {
-            raycaster_turn_player(&player, -1024);
-        }
-        else if (key == sk_Right)
-        {
-            raycaster_turn_player(&player, 1024);
-        }
-        else if (key == sk_Up)
-        {
-            raycaster_move_player(&player, COLLISION_UNITS_PER_TILE / 12);
-        }
-        else if (key == sk_Down)
-        {
-            raycaster_move_player(&player, -COLLISION_UNITS_PER_TILE / 12);
-        }
-        else if (key == sk_Alpha)
-        {
-            debug = !debug;
-        }
-        else if (key == sk_Enter)
-        {
-            objects_fire(&world, &player);
-        }
-
-        objects_update(&world, &player);
-        raycaster_render(&player, &world, &stats);
-        if (debug)
-        {
-            draw_debug_bar(&stats);
-        }
-        ce_platform_present_logical(renderer_framebuffer());
-
-        delay(RAYCASTER_FRAME_MS);
-    }
-
-    ce_platform_end();
+#ifndef ZDOOM84_HOST_TEST
+int main(void) {
     return 0;
 }
+#endif

@@ -1,23 +1,21 @@
-#ifndef ZDOOM84_SPRITES_H
-#define ZDOOM84_SPRITES_H
+#ifndef ZDOOM84_RENDERER_SPRITES_H
+#define ZDOOM84_RENDERER_SPRITES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
-typedef enum
-{
-    SPRITE_ENEMY = 0,
-    SPRITE_PICKUP,
-    SPRITE_PROJECTILE
-} sprite_id;
+#include "../world/objects.h"
 
-typedef struct
-{
-    uint8_t width;
-    uint8_t height;
-    const uint8_t *rows;
-} sprite_bitmap;
+typedef struct {
+    int enemy_id;
+    int32_t x;
+    int32_t y;
+    enemy_state_t state;
+} rendered_enemy_sprite_t;
 
-const sprite_bitmap *sprites_get(sprite_id id);
-int sprites_pixel(const sprite_bitmap *sprite, int x, int y);
+int sprites_collect_visible_enemies(const game_object_t *enemies,
+                                    int enemy_count,
+                                    rendered_enemy_sprite_t *out_sprites,
+                                    int max_sprites);
 
-#endif
+#endif /* ZDOOM84_RENDERER_SPRITES_H */

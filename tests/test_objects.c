@@ -3,8 +3,19 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "../src/renderer/sprites.h"
 #include "../src/world/map.h"
 #include "../src/world/objects.h"
+
+extern void zdoom84_step_world(game_object_t *enemies,
+                               int enemy_count,
+                               const world_map_t *map,
+                               int32_t target_x,
+                               int32_t target_y,
+                               uint32_t elapsed_ms,
+                               enemy_attack_event_t *attack_events,
+                               int max_events,
+                               int *out_event_count);
 
 /* 6x6 test arena:
  * Row 0: ######
@@ -278,6 +289,34 @@ static void test_hurt_dead_and_removed_cleanup(void) {
     assert(enemy.y == removed_y);
 }
 
+static void test_world_loop_and_sprite_culling(void) {
+    world_map_t map = make_test_map();
+    game_object_t enemies[2];
+    enemy_attack_event_t events[2];
+    rendered_enemy_sprite_t sprites[2];
+    int event_count = -1;
+
+    assert(objects_spawn_enemy(&enemies[0], tile_center(1), tile_center(1), 100, 10, 1) == 0);
+    enemies[0].attack_cooldown = 0;
+    enemies[0].attack_range = 2 * OBJECTS_FIXED_ONE;
+    objects_transition_enemy_state(&enemies[0], ENEMY_STATE_CHASING, 0);
+
+    assert(objects_spawn_enemy(&enemies[1], tile_center(4), tile_center(4), 50, 10, 1) == 0);
+    objects_damage_enemy(&enemies[1], 50, 4, 1);
+
+    zdoom84_step_world(enemies, 2, &map, tile_center(2), tile_center(1),
+                       OBJECTS_FRAME_STEP_MS, events, 2, &event_count);
+    assert(event_count == 1);
+    assert(events[0].triggered == true);
+    assert(events[0].source_id == 0);
+
+    /* Enemy 1 finished its 1-tick death timer and became REMOVED */
+    assert(enemies[1].state == ENEMY_STATE_REMOVED);
+    int visible_count = sprites_collect_visible_enemies(enemies, 2, sprites, 2);
+    assert(visible_count == 1);
+    assert(sprites[0].enemy_id == 0);
+}
+
 int main(void) {
     test_spawn_enemy_initial_values();
     test_enemy_state_transitions();
@@ -287,6 +326,7 @@ int main(void) {
     test_attack_range_and_visibility();
     test_attack_cooldown_and_event_intervals();
     test_hurt_dead_and_removed_cleanup();
+    test_world_loop_and_sprite_culling();
     printf("test_objects passed\n");
     return 0;
 }
