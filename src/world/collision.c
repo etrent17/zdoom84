@@ -65,29 +65,39 @@ int collision_position_valid(int32_t x, int32_t y)
 
 void collision_move_player(player_pos *pos, int32_t dx, int32_t dy)
 {
+    int axis;
     if (pos == 0)
     {
         return;
     }
 
-    /* Slide: try the full X move, then the full Y move independently. */
-    if (dx != 0)
+    /* Check the entire axis path before committing it. Half-tile samples
+     * cannot skip a solid tile, and preserve the existing all-or-nothing
+     * axis movement and wall-sliding behavior. */
+    for (axis = 0; axis < 2; ++axis)
     {
-        int32_t new_x = pos->x + dx;
-
-        if (collision_position_valid(new_x, pos->y))
+        int32_t delta = axis == 0 ? dx : dy;
+        int32_t start = axis == 0 ? pos->x : pos->y;
+        int64_t target = (int64_t)start + delta;
+        int64_t distance = delta < 0 ? -(int64_t)delta : (int64_t)delta;
+        int32_t steps, i;
+        int clear = 1;
+        if (!delta) continue;
+        /* The active map has fixed dimensions; reject outside targets before
+         * narrowing or iterating, including extreme caller-supplied deltas. */
+        if (target < 0 || target >= (int64_t)(axis == 0 ? MAP_WIDTH : MAP_HEIGHT) * COLLISION_UNITS_PER_TILE)
+            continue;
+        steps = (int32_t)((distance + COLLISION_UNITS_PER_TILE / 2 - 1) / (COLLISION_UNITS_PER_TILE / 2));
+        for (i = 1; i <= steps; ++i)
         {
-            pos->x = new_x;
+            int32_t sample = (int32_t)((int64_t)start + (int64_t)delta * i / steps);
+            if (!collision_position_valid(axis == 0 ? sample : pos->x,
+                                          axis == 0 ? pos->y : sample))
+            {
+                clear = 0;
+                break;
+            }
         }
-    }
-
-    if (dy != 0)
-    {
-        int32_t new_y = pos->y + dy;
-
-        if (collision_position_valid(pos->x, new_y))
-        {
-            pos->y = new_y;
-        }
+        if (clear) { if (axis == 0) pos->x = (int32_t)target; else pos->y = (int32_t)target; }
     }
 }

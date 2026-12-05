@@ -5,6 +5,7 @@
 #include "world/map.h"
 #include "world/objects.h"
 #include "sprites.h"
+#include "palette.h"
 
 #include <stdint.h>
 
@@ -38,6 +39,12 @@ static int32_t sine(uint16_t angle)
 static int32_t cosine(uint16_t angle)
 {
     return sine((uint16_t)(angle + 16384u));
+}
+
+void raycaster_direction(uint16_t angle, int32_t *x, int32_t *y)
+{
+    if (x) *x = cosine(angle);
+    if (y) *y = sine(angle);
 }
 
 static int32_t fixed_divide(int32_t numerator, int32_t denominator)
@@ -86,7 +93,7 @@ void raycaster_move_player(raycaster_player *player, int32_t distance)
 }
 
 static void draw_objects(const raycaster_player *player,
-                         const object_world *world)
+                         const object_world *world, uint32_t frame_tick)
 {
     int order[OBJECT_MAX_COUNT];
     int count = 0;
@@ -132,6 +139,7 @@ static void draw_objects(const raycaster_player *player,
     {
         const game_object *object = &world->items[order[i]];
         const sprite_bitmap *sprite;
+        const sprite_frame *frame;
         int32_t dx = object->x - player->position.x;
         int32_t dy = object->y - player->position.y;
         int32_t depth = (int32_t)(((int64_t)dx * forward_x +
@@ -141,40 +149,54 @@ static void draw_objects(const raycaster_player *player,
         int size;
         int center_x;
         int top;
-        int x;
-        int y;
+        int x, y, x_start, x_end, y_start, y_end;
+        uint8_t colors[256];
+        unsigned color_index;
 
         if (depth <= FIXED_ONE / 8)
         {
             continue;
         }
-        sprite = sprites_get((sprite_id)(object->type - OBJECT_ENEMY));
-        if (sprite == 0)
+        if (object->type < OBJECT_ENEMY || object->type > OBJECT_PROJECTILE)
         {
             continue;
         }
+        frame = sprites_select_frame(
+            sprites_get_animation((sprite_id)(object->type - OBJECT_ENEMY)),
+            object->type == OBJECT_ENEMY && object->state != ENEMY_STATE_CHASING ? 0 : frame_tick,
+            object->type == OBJECT_ENEMY && ((int64_t)object->vx * dy - (int64_t)object->vy * dx) < 0 ? 1 : 0);
+        sprite = frame ? frame->bitmap : 0;
+        if (sprite == 0 || sprite->palette_size > 256)
+        {
+            continue;
+        }
+        for (color_index = 1; color_index < sprite->palette_size; ++color_index)
+            colors[color_index] = palette_sprite_color(sprite->palette[color_index], depth);
         size = (int)(((int64_t)ZDOOM84_LOGICAL_HEIGHT * FIXED_ONE) / depth);
         center_x = ZDOOM84_LOGICAL_WIDTH / 2 +
                    (int)(((int64_t)lateral * ZDOOM84_LOGICAL_WIDTH) / depth);
         top = (ZDOOM84_LOGICAL_HEIGHT - size) / 2;
-        for (y = 0; y < size; ++y)
+        x_start = center_x - size / 2;
+        x_end = x_start + size;
+        y_start = top;
+        y_end = top + size;
+        if (x_start < 0) x_start = 0;
+        if (x_end > ZDOOM84_LOGICAL_WIDTH) x_end = ZDOOM84_LOGICAL_WIDTH;
+        if (y_start < 0) y_start = 0;
+        if (y_end > ZDOOM84_LOGICAL_HEIGHT) y_end = ZDOOM84_LOGICAL_HEIGHT;
+        for (y = y_start; y < y_end; ++y)
         {
-            int screen_y = top + y;
-            int sprite_y = (y * sprite->height) / size;
-            for (x = 0; x < size; ++x)
+            int sprite_y = ((y - top) * sprite->height) / size;
+            for (x = x_start; x < x_end; ++x)
             {
-                int screen_x = center_x - size / 2 + x;
-                int sprite_x = (x * sprite->width) / size;
+                int sprite_x = ((x - (center_x - size / 2)) * sprite->width) / size;
                 uint16_t depth_byte = depth > 16776960 ? 65535u :
                     (uint16_t)(depth >> 8);
-                if (sprites_pixel(sprite, sprite_x, sprite_y) &&
-                    screen_x >= 0 && screen_x < ZDOOM84_LOGICAL_WIDTH &&
-                    screen_y >= 0 && screen_y < ZDOOM84_LOGICAL_HEIGHT &&
-                    depth_byte < wall_depth[screen_x])
+                uint8_t pixel = sprites_frame_index(frame, sprite_x, sprite_y);
+                if (pixel && depth_byte < wall_depth[x])
                 {
-                    renderer_draw_pixel(screen_x, screen_y,
-                        object->type == OBJECT_PICKUP ? 64 :
-                        object->type == OBJECT_PROJECTILE ? 96 : 16);
+                    renderer_draw_pixel(x, y, object->type == OBJECT_ENEMY && object->state == ENEMY_STATE_HURT
+                        ? COLOR_ALERT : colors[pixel]);
                 }
             }
         }
@@ -196,9 +218,9 @@ void raycaster_render(const raycaster_player *player,
     local.max_steps = 0;
     local.frame = stats == 0 ? 0 : stats->frame + 1u;
 
-    renderer_clear(245);
+    renderer_clear(COLOR_FLOOR);
     renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH,
-                       ZDOOM84_LOGICAL_HEIGHT / 2, 255);
+                       ZDOOM84_LOGICAL_HEIGHT / 2, COLOR_SKY);
 
     if (player == 0)
     {
@@ -292,9 +314,10 @@ void raycaster_render(const raycaster_player *player,
 
         ++local.wall_hits;
         distance = side == 0 ? side_x - delta_x : side_y - delta_y;
+        /* Project ray distance onto the view direction for either wall side. */
         perpendicular = (int32_t)(((int64_t)distance *
-                                   (side == 0 ? forward_x : forward_y)) /
-                                  FIXED_ONE);
+                    (((int64_t)ray_x * forward_x + (int64_t)ray_y * forward_y) / FIXED_ONE)) /
+                    FIXED_ONE);
         if (perpendicular < FIXED_ONE / 16)
         {
             perpendicular = FIXED_ONE / 16;
@@ -307,12 +330,13 @@ void raycaster_render(const raycaster_player *player,
                             perpendicular);
         top = (ZDOOM84_LOGICAL_HEIGHT - wall_height) / 2;
         bottom = top + wall_height - 1;
-        renderer_draw_vspan(column, top, bottom, side == 0 ? 0 : 32);
+        renderer_draw_vspan(column, top, bottom,
+                            palette_wall_color(map_tile_at(map_x, map_y), map_x, map_y, side, perpendicular));
     }
 
     if (world != 0)
     {
-        draw_objects(player, world);
+        draw_objects(player, world, local.frame);
     }
 
     if (stats != 0)

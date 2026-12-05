@@ -17,7 +17,7 @@
 #define COLLISION_UNITS_PER_TILE (1 << COLLISION_FRACTION_BITS)
 
 /* Player collision radius in tiles, expressed in fixed-point units. */
-#define COLLISION_RADIUS ((6 * COLLISION_UNITS_PER_TILE) / 10)
+#define COLLISION_RADIUS ((2 * COLLISION_UNITS_PER_TILE) / 10)
 
 typedef struct
 {

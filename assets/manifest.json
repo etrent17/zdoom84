@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "id_ranges": {
+    "map": [
+      256,
+      511
+    ],
+    "sprite": [
+      512,
+      767
+    ],
+    "interface": [
+      768,
+      1023
+    ],
+    "sound": [
+      1024,
+      1279
+    ]
+  },
+  "assets": [
+    {
+      "id": 256,
+      "kind": "map",
+      "name": "training",
+      "reserved": true
+    },
+    {
+      "id": 512,
+      "kind": "sprite",
+      "name": "scout_idle",
+      "source": "assets/sprites/source/scout_idle.ppm",
+      "generated": "src/assets/generated/scout_idle.h",
+      "generated_from": "assets/sprites/source/scout_idle.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 5
+    },
+    {
+      "id": 513,
+      "kind": "sprite",
+      "name": "medkit",
+      "source": "assets/sprites/source/medkit.ppm",
+      "generated": "src/assets/generated/medkit.h",
+      "generated_from": "assets/sprites/source/medkit.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 4
+    },
+    {
+      "id": 768,
+      "kind": "interface",
+      "name": "title",
+      "source": "assets/interface/source/title.ppm",
+      "generated": "src/assets/generated/interface_title.h",
+      "generated_from": "assets/interface/source/title.ppm",
+      "width": 27,
+      "height": 5,
+      "palette_colors": 2
+    },
+    {
+      "id": 769,
+      "kind": "interface",
+      "name": "hud",
+      "source": "assets/interface/source/hud.ppm",
+      "generated": "src/assets/generated/interface_hud.h",
+      "generated_from": "assets/interface/source/hud.ppm",
+      "width": 5,
+      "height": 5,
+      "palette_colors": 2
+    },
+    {
+      "id": 1024,
+      "kind": "sound",
+      "name": "menu_move",
+      "source": "assets/sounds/source/menu_move.wav",
+      "generated": "src/assets/generated/sound_menu_move.h",
+      "generated_from": "assets/sounds/source/menu_move.wav"
+    },
+    {
+      "id": 514,
+      "kind": "sprite",
+      "name": "projectile",
+      "source": "assets/sprites/source/projectile.ppm",
+      "generated": "src/assets/generated/projectile.h",
+      "generated_from": "assets/sprites/source/projectile.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 4
+    },
+    {
+      "id": 515,
+      "kind": "sprite",
+      "name": "weapon",
+      "source": "assets/sprites/source/weapon.ppm",
+      "generated": "src/assets/generated/weapon.h",
+      "generated_from": "assets/sprites/source/weapon.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 3
+    },
+    {
+      "id": 516,
+      "kind": "sprite",
+      "name": "impact",
+      "source": "assets/sprites/source/impact.ppm",
+      "generated": "src/assets/generated/impact.h",
+      "generated_from": "assets/sprites/source/impact.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 3
+    },
+    {
+      "id": 517,
+      "kind": "sprite",
+      "name": "scout_walk",
+      "source": "assets/sprites/source/scout_walk.ppm",
+      "generated": "src/assets/generated/scout_walk.h",
+      "generated_from": "assets/sprites/source/scout_walk.ppm",
+      "width": 8,
+      "height": 8,
+      "palette_colors": 5
+    },
+    {
+      "id": 1025,
+      "kind": "sound",
+      "name": "fire",
+      "source": "assets/sounds/source/fire.wav",
+      "generated": "src/assets/generated/sound_fire.h",
+      "generated_from": "assets/sounds/source/fire.wav"
+    },
+    {
+      "id": 1026,
+      "kind": "sound",
+      "name": "pickup",
+      "source": "assets/sounds/source/pickup.wav",
+      "generated": "src/assets/generated/sound_pickup.h",
+      "generated_from": "assets/sounds/source/pickup.wav"
+    },
+    {
+      "id": 1027,
+      "kind": "sound",
+      "name": "hurt",
+      "source": "assets/sounds/source/hurt.wav",
+      "generated": "src/assets/generated/sound_hurt.h",
+      "generated_from": "assets/sounds/source/hurt.wav"
+    },
+    {
+      "id": 1028,
+      "kind": "sound",
+      "name": "complete",
+      "source": "assets/sounds/source/complete.wav",
+      "generated": "src/assets/generated/sound_complete.h",
+      "generated_from": "assets/sounds/source/complete.wav"
+    }
+  ]
+}

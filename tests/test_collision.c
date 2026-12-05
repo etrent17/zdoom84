@@ -34,20 +34,20 @@ static void test_radius_blocks_near_walls(void)
     map_reset();
 
     /*
-     * Column x = 3 in the built-in map is a wall for rows 3..5.
-     * A player centered at x = 2.9 tiles has its radius (0.6 tiles)
+     * Column x = 3 in the built-in map is a wall in rows 3 and 4.
+     * A player centered at x = 2.9 tiles has its radius (0.2 tiles)
      * reaching into the wall column, so it must be blocked. The y
      * coordinate keeps the player inside the wall rows.
      */
     check(!collision_position_valid(29 * TILE / 10, 4 * TILE + TILE / 2),
           "radius overlapping a wall is invalid");
 
-    /* Centered at x = 2.3 tiles: radius reaches x = 2.9, still open. */
+    /* Centered at x = 2.3 tiles, the radius remains clear. */
     check(collision_position_valid(23 * TILE / 10, 4 * TILE + TILE / 2),
           "position clear of walls by more than the radius is valid");
 
-    /* The same wall column is open at row 7, below the wall block. */
-    check(collision_position_valid(29 * TILE / 10, 7 * TILE + TILE / 2),
+    /* The same wall column is open at row 5. */
+    check(collision_position_valid(29 * TILE / 10, 5 * TILE + TILE / 2),
           "radius is clear where the wall column does not reach");
 
     /* Direct overlap query agrees with the position check. */
@@ -87,11 +87,17 @@ static void test_move_blocked_by_wall(void)
           "player cannot move into a wall on x");
     check(pos.y == 4 * TILE + TILE / 2, "blocked x move leaves y untouched");
 
-    /* Moving down along the wall column stays blocked in y too. */
-    pos.x = 2 * TILE + TILE / 2;
-    collision_move_player(&pos, 0, 10 * TILE);
-    check(pos.y + COLLISION_RADIUS < 6 * TILE,
+    /* The wall at (4, 8) blocks a long move with an open endpoint. */
+    pos.x = 4 * TILE + TILE / 2;
+    pos.y = 6 * TILE + TILE / 2;
+    collision_move_player(&pos, 0, 4 * TILE);
+    check(pos.y == 6 * TILE + TILE / 2,
           "player cannot move into a wall on y");
+
+    pos.x = 2 * TILE + TILE / 2;
+    pos.y = 4 * TILE + TILE / 2;
+    collision_move_player(&pos, 2 * TILE, 0);
+    check(pos.x == 2 * TILE + TILE / 2, "large move cannot tunnel through wall");
 }
 
 static void test_move_slides_along_wall(void)
@@ -112,7 +118,7 @@ static void test_move_slides_along_wall(void)
      * Moving right by a large amount: x is blocked by the wall at
      * (6, 6), but y movement is free, so the player slides down.
      */
-    collision_move_player(&pos, 5 * TILE, 5 * TILE);
+    collision_move_player(&pos, 5 * TILE, 4 * TILE);
     check(pos.x == 5 * TILE + TILE / 2, "blocked axis does not move");
     check(pos.y > 6 * TILE, "free axis slides along the wall");
 
@@ -168,6 +174,28 @@ static void test_zero_move_is_noop(void)
     check(1, "null player pointer is ignored");
 }
 
+static void test_corridor_and_reverse_crossing(void)
+{
+    player_pos pos;
+    map_reset();
+    /* The space between columns 0 and 3 is two tiles wide; make a
+       one-tile passage and verify that its center remains traversable. */
+    map_set_tile(2, 3, TILE_WALL);
+    map_set_tile(2, 4, TILE_WALL);
+    pos.x = TILE + TILE / 2;
+    pos.y = 3 * TILE + TILE / 2;
+    collision_move_player(&pos, 0, TILE);
+    check(pos.y == 4 * TILE + TILE / 2, "one-tile corridor remains traversable");
+    map_reset();
+    pos.x = 4 * TILE + TILE / 2;
+    pos.y = 4 * TILE + TILE / 2;
+    collision_move_player(&pos, -2 * TILE, 0);
+    check(pos.x == 4 * TILE + TILE / 2, "reverse move cannot cross a wall");
+    collision_move_player(&pos, INT32_MIN, INT32_MAX);
+    check(pos.x == 4 * TILE + TILE / 2 && pos.y == 4 * TILE + TILE / 2,
+          "extreme movement stays bounded");
+}
+
 int main(void)
 {
     test_fixed_point_helpers();
@@ -177,6 +205,7 @@ int main(void)
     test_move_slides_along_wall();
     test_move_stays_inside_map();
     test_zero_move_is_noop();
+    test_corridor_and_reverse_crossing();
 
     if (failures != 0)
     {

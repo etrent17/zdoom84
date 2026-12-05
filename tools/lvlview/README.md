@@ -1,0 +1,1 @@
+# Level preview\n\nRun `python3 tools/lvlview/preview.py assets/maps/training.json` to inspect walls, spawn, exit, enemies, and pickups in the terminal.\n

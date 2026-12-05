@@ -28,6 +28,64 @@ jobs:
             -o "$RUNNER_TEMP/scaler-tests"
           "$RUNNER_TEMP/scaler-tests"
 
+      - name: Run palette and contrast tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_palette.c src/renderer/palette.c -o "$RUNNER_TEMP/palette-tests"
+          "$RUNNER_TEMP/palette-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_map.c src/world/map.c -o "$RUNNER_TEMP/map-tests"
+          "$RUNNER_TEMP/map-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_raycaster.c src/renderer/renderer.c src/renderer/raycaster.c \
+            src/renderer/sprites.c src/renderer/palette.c src/world/objects.c \
+            src/world/map.c src/world/collision.c -o "$RUNNER_TEMP/raycaster-tests"
+          "$RUNNER_TEMP/raycaster-tests"
+
+      - name: Run sprite asset tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_sprites.c src/renderer/sprites.c src/world/objects.c \
+            src/world/map.c src/world/collision.c -o "$RUNNER_TEMP/sprite-tests"
+          "$RUNNER_TEMP/sprite-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_sprite_render.c src/renderer/renderer.c src/renderer/raycaster.c src/renderer/palette.c \
+            src/renderer/sprites.c src/world/objects.c src/world/map.c src/world/collision.c \
+            -o "$RUNNER_TEMP/sprite-render-tests"
+          "$RUNNER_TEMP/sprite-render-tests"
+
+      - name: Run UI tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_ui.c src/renderer/ui.c src/renderer/renderer.c -o "$RUNNER_TEMP/ui-tests"
+          "$RUNNER_TEMP/ui-tests"
+
+      - name: Run game session tests
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_session.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/pacing.c src/gameplay/gameplay.c \
+            src/gameplay/level_selection.c src/world/levels.c src/world/map.c \
+            src/world/objects.c src/world/collision.c src/renderer/ui.c \
+            src/renderer/renderer.c src/renderer/raycaster.c src/renderer/sprites.c src/renderer/palette.c \
+            -o "$RUNNER_TEMP/session-tests"
+          "$RUNNER_TEMP/session-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_settings.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/gameplay.c \
+            src/gameplay/level_selection.c src/world/levels.c src/world/map.c src/world/objects.c \
+            src/world/collision.c src/renderer/ui.c src/renderer/renderer.c src/renderer/raycaster.c \
+            src/renderer/sprites.c src/renderer/palette.c -o "$RUNNER_TEMP/settings-tests"
+          "$RUNNER_TEMP/settings-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Itests/mocks -Isrc \
+            tests/test_settings_storage.c src/platform/settings_ce.c src/gameplay/settings.c -o "$RUNNER_TEMP/settings-storage-tests"
+          "$RUNNER_TEMP/settings-storage-tests"
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -Isrc \
+            tests/test_campaign.c src/gameplay/session.c src/gameplay/settings.c src/audio/audio.c src/gameplay/gameplay.c \
+            src/gameplay/level_selection.c src/world/levels.c src/world/map.c \
+            src/world/objects.c src/world/collision.c src/renderer/ui.c \
+            src/renderer/renderer.c src/renderer/raycaster.c src/renderer/sprites.c src/renderer/palette.c \
+            -o "$RUNNER_TEMP/campaign-tests"
+          "$RUNNER_TEMP/campaign-tests"
+
       - name: Install CEdev
         shell: bash
         env:

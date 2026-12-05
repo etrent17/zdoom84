@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 strict="-std=c99 -Wall -Wextra -Werror -pedantic"
 src="$root/src/renderer/renderer.c"
 world_src="$root/src/world/map.c $root/src/world/collision.c"
-raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $root/src/world/objects.c $world_src"
+raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $root/src/renderer/palette.c $root/src/world/objects.c $world_src"
 object_src="$raycaster_src"
 gameplay_src="$root/src/gameplay/gameplay.c $root/src/world/objects.c $root/src/world/map.c $root/src/world/collision.c"
 
@@ -18,9 +18,41 @@ echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
 "$tmp/basic"
 
+echo "== palette and contrast tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_palette.c" "$root/src/renderer/palette.c" -o "$tmp/palette"
+"$tmp/palette"
+
 echo "== map tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map"
 "$tmp/map"
+
+echo "== sprite asset tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_sprites.c" "$root/src/renderer/sprites.c" "$root/src/world/objects.c" $world_src -o "$tmp/sprites"
+"$tmp/sprites"
+
+echo "== sprite rendering tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_sprite_render.c" $raycaster_src -o "$tmp/sprite-render"
+"$tmp/sprite-render"
+
+echo "== UI tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_ui.c" "$root/src/renderer/ui.c" "$root/src/renderer/renderer.c" -o "$tmp/ui"
+"$tmp/ui"
+
+echo "== game session tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_session.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/pacing.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/session"
+"$tmp/session"
+
+echo "== settings and audio tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_settings.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/settings"
+"$tmp/settings"
+
+echo "== settings AppVar tests"
+cc $strict -O2 -I"$root/tests/mocks" -I"$root/src" "$root/tests/test_settings_storage.c" "$root/src/platform/settings_ce.c" "$root/src/gameplay/settings.c" -o "$tmp/settings-storage"
+"$tmp/settings-storage"
+
+echo "== campaign scenario"
+cc $strict -O2 -I"$root/src" "$root/tests/test_campaign.c" "$root/src/gameplay/session.c" "$root/src/gameplay/settings.c" "$root/src/audio/audio.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/campaign"
+"$tmp/campaign"
 
 echo "== collision tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision"

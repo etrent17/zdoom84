@@ -40,7 +40,60 @@ void zdoom84_step_world(game_object_t *enemies,
 }
 
 #ifndef ZDOOM84_HOST_TEST
+#include "gameplay/session.h"
+#include "gameplay/pacing.h"
+#include "platform/ce_platform.h"
+#include "platform/settings_ce.h"
+#include "renderer/renderer.h"
+#include <keypadc.h>
+#include <time.h>
+
+static uint16_t read_keys(void) {
+    uint16_t keys = 0;
+    kb_Scan();
+    if (kb_Data[7] & kb_Up) keys |= PHYS_UP;
+    if (kb_Data[7] & kb_Down) keys |= PHYS_DOWN;
+    if (kb_Data[7] & kb_Left) keys |= PHYS_LEFT;
+    if (kb_Data[7] & kb_Right) keys |= PHYS_RIGHT;
+    if (kb_Data[6] & kb_Enter) keys |= PHYS_SELECT;
+    if (kb_Data[1] & kb_2nd) keys |= PHYS_FIRE;
+    if (kb_Data[6] & kb_Clear) keys |= PHYS_BACK;
+    if (kb_Data[4] & kb_8) keys |= PHYS_8;
+    if (kb_Data[4] & kb_2) keys |= PHYS_2;
+    if (kb_Data[3] & kb_4) keys |= PHYS_4;
+    if (kb_Data[5] & kb_6) keys |= PHYS_6;
+    return keys;
+}
 int main(void) {
+    static game_session session;
+    game_pacing pacing;
+    const uint32_t quantum = (uint32_t)(((uint64_t)CLOCKS_PER_SEC * SESSION_TICK_MS) / 1000u);
+    session_init(&session);
+    ce_settings_load(&session.settings);
+    audio_set_enabled(&session.audio, session.settings.sound_enabled);
+    ce_platform_begin();
+    pacing_init(&pacing, (uint32_t)clock(), quantum);
+    session_render(&session);
+    ce_platform_present_logical(renderer_framebuffer());
+    while (session.running) {
+        uint32_t now = (uint32_t)clock();
+        uint16_t keys = read_keys();
+        unsigned steps = 0;
+        pacing_update(&pacing, now);
+        while (steps < 4 && session.running && pacing_take_tick(&pacing)) {
+            session_tick(&session, settings_translate_keys(keys, session.settings.controls, session.game.menu != MENU_NONE));
+            ++steps;
+        }
+        if (session.settings_dirty && session.game.menu != MENU_OPTIONS) {
+            session.settings_save_failed = !ce_settings_save(&session.settings);
+            session.settings_dirty = 0;
+        }
+        if (!steps || !session.running) continue;
+        session_render(&session);
+        ce_platform_present_logical(renderer_framebuffer());
+    }
+    ce_platform_end();
+    audio_shutdown(&session.audio);
     return 0;
 }
 #endif

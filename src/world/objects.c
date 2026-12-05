@@ -14,7 +14,7 @@ static int32_t abs_i32(int32_t v) {
 
 static uint32_t isqrt_u32(uint32_t n) {
     uint32_t root = 0;
-    uint32_t bit = 1u << 30;
+    uint32_t bit = UINT32_C(0x40000000);
 
     while (bit > n) {
         bit >>= 2;
@@ -84,6 +84,7 @@ static void move_toward_target(game_object_t *obj,
                                const world_map_t *map,
                                int32_t target_x,
                                int32_t target_y) {
+    int32_t old_x = obj->x, old_y = obj->y;
     int32_t dx = target_x - obj->x;
     int32_t dy = target_y - obj->y;
     if (dx == 0 && dy == 0) {
@@ -117,6 +118,11 @@ static void move_toward_target(game_object_t *obj,
     int32_t candidate_y = obj->y + step_y;
     if (can_occupy_position(map, obj->x, candidate_y, obj->radius)) {
         obj->y = candidate_y;
+    }
+    /* Keep the last successful direction for directional sprite selection. */
+    if (obj->x != old_x || obj->y != old_y) {
+        obj->vx = obj->x - old_x;
+        obj->vy = obj->y - old_y;
     }
 }
 

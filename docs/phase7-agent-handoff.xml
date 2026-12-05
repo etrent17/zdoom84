@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<handoff project="etrent17/zdoom84" phase="7" branch="feature/phase7-asset-layout">
+  <purpose>
+    Complete the remaining Phase 7 content-and-polish work after the asset,
+    map, compiler, preview, and validation foundations already on this branch.
+  </purpose>
+
+  <current-state>
+    <completed>Asset layout, asset manifest, asset validator, PPM/WAV conversion helpers, and pipeline documentation.</completed>
+    <completed>Original Training Grounds and Crossfire Annex maps with metadata, spawns, exits, enemies, pickups, compiler validation, terminal preview, and content CI.</completed>
+    <completed>Runtime level definitions, active-map loading, and gameplay-level selection bridge.</completed>
+    <constraint>The game must preserve a 96x64 logical framebuffer, avoid heap allocation, and keep generated assets reproducible from committed sources.</constraint>
+  </current-state>
+
+  <agent-protocol>
+    <rule>Start every task from the latest feature/phase7-asset-layout branch or a focused child feature branch.</rule>
+    <rule>Do not commit directly to main.</rule>
+    <rule>Keep changes narrowly scoped; add or extend host tests whenever behavior is deterministic.</rule>
+    <rule>Run the relevant host tests, asset validation, map compilation, and CEdev build before requesting review.</rule>
+    <rule>Use only original or compatibly licensed content, with provenance beside each imported source asset.</rule>
+    <rule>Do not hand-edit generated asset output.</rule>
+  </agent-protocol>
+
+  <workstreams>
+    <workstream id="sprites-interface" depends-on="asset-foundation">
+      <task id="11">Create original enemy, pickup, projectile, weapon, and impact source sprites under assets/sprites/source; ensure they read at 96x64 logical resolution.</task>
+      <task id="12">Convert those sources with the Phase 7 image pipeline; add generated data under src/assets/generated and register non-reserved manifest entries.</task>
+      <task id="13">Extend sprite metadata and renderer interfaces for frame duration, animation sequence, mirroring, and optional directional frames using fixed-size static data.</task>
+      <task id="14">Add host tests for bounds, transparency, frames, animation metadata, and invalid sprite rejection.</task>
+      <task id="15">Create original title, HUD, menu, status, weapon, pause, and transition interface graphics under assets/interface/source.</task>
+      <task id="16">Add a logical-resolution UI renderer that draws interface assets after world rendering without affecting world depth ordering.</task>
+      <task id="17">Bind HUD values to gameplay state: health, ammo, weapon, level name, and transient status messages.</task>
+      <task id="18">Use the new interface assets in title, pause, options, death, and level-transition menus while retaining keyboard navigation and clean exit behavior.</task>
+    </workstream>
+
+    <workstream id="palette-presentation" depends-on="sprites-interface">
+      <task id="19">Define and document a restrained project palette with world, sprite, UI, damage, pickup, and accessibility contrast roles.</task>
+      <task id="20">Add material-based wall/floor colors and inexpensive distance shading in renderer code; retain the documented frame-time budget.</task>
+      <task id="21">Apply constrained sprite visibility/distance shading without per-pixel runtime cost or transparency regressions.</task>
+      <task id="22">Add deterministic palette and critical-HUD contrast tests.</task>
+      <task id="23">Introduce a presentation-mode abstraction for the current 96x64 logical renderer and an optional 320x240 presentation path, sharing gameplay and scene logic.</task>
+      <task id="24">Instrument and benchmark the 320x240 path on CEmu and real hardware; leave it optional unless it meets the frame-time target.</task>
+      <task id="25">Implement automatic fallback to 96x64 when frame or memory limits are exceeded, exposing the selected mode in debug diagnostics.</task>
+      <task id="26">Extend scaler/renderer tests for each presentation mode, clipping, framebuffer bounds, and switching.</task>
+    </workstream>
+
+    <workstream id="audio" depends-on="asset-foundation">
+      <task id="27">Inspect the available CEdev audio API and add a platform-neutral sound interface with init, playback, stop, and shutdown behavior.</task>
+      <task id="28">Reserve stable manifest IDs for weapon, impact, pickup, enemy, menu, damage, completion, and failure sounds.</task>
+      <task id="29">Add original or appropriately licensed source effects, convert them with the pipeline, and record provenance.</task>
+      <task id="30">Connect effects to weapons, enemies, damage, pickups, menus, and transitions without blocking the frame loop.</task>
+      <task id="31">Add a persisted sound-enabled configuration and a no-audio fallback that remains fully playable.</task>
+      <task id="32">Add mocks or host tests proving absent/invalid audio cannot crash gameplay or prevent shutdown.</task>
+    </workstream>
+
+    <workstream id="feel-and-timing" depends-on="palette-presentation,audio">
+      <task id="33">Centralize control constants and tune movement, turning, held-key behavior, firing, action, pause, and weapon selection.</task>
+      <task id="34">Add menu-accessible control configuration with stable defaults and save/load compatibility.</task>
+      <task id="35">Implement deterministic key repeat for menus and frame-rate-independent held-key behavior.</task>
+      <task id="36">Define easy, normal, and hard profiles for enemy health, damage, aggression, ammunition, pickups, and starting resources.</task>
+      <task id="37">Integrate difficulty selection into new-game and level initialization, including persistence.</task>
+      <task id="38">Add deterministic tests for every difficulty modifier.</task>
+      <task id="39">Add debug-only rolling frame-time and subsystem profiling for simulation, raycasting, sprites, UI, audio, and presentation.</task>
+      <task id="40">Implement deterministic frame pacing that avoids busy waits and behaves consistently on hardware and CEmu.</task>
+      <task id="41">When over budget, degrade optional visual work in a documented order without skipping simulation.</task>
+      <task id="42">Add host tests for fixed-step timing, pacing calculations, presentation selection, and counter reset behavior.</task>
+      <task id="43">Document target timing, hardware/CEmu measurements, memory use, and fallback criteria.</task>
+    </workstream>
+
+    <workstream id="integration" depends-on="sprites-interface,palette-presentation,audio,feel-and-timing">
+      <task id="44">Integrate maps, enemies, weapons, pickups, HUD, sound, menus, difficulty, and level transitions into one start-to-finish gameplay sequence.</task>
+      <task id="45">Add a deterministic title-screen attract/demo mode that exits immediately on user input.</task>
+      <task id="46">Add polished pause, level-complete, death, and campaign-complete screens using the UI renderer.</task>
+      <task id="47">Add a deterministic end-to-end host scenario covering movement, firing, enemy damage, pickup collection, exit, and next-level loading.</task>
+      <task id="48">Update README documentation with asset pipeline, licenses, maps, controls, difficulty, presentation modes, sound behavior, and measured performance.</task>
+      <task id="49">Ensure PR CI runs asset validation, map compilation, preview generation, host tests, memory checks, and CEdev build.</task>
+      <task id="50">Perform a clean-checkout integration review: build, run all host tests, inspect generated assets, test in CEmu and on hardware, verify clean exit, then open the final integration PR into main.</task>
+    </workstream>
+  </workstreams>
+
+  <completion-gate>
+    <check>Every non-reserved manifest entry validates with --require-generated.</check>
+    <check>All content-validation, asset-validation, existing host tests, memory checks, and CEdev build pass in CI.</check>
+    <check>Normal gameplay completes both original maps without debug-only input.</check>
+    <check>96x64 mode remains the safe default and retains acceptable hardware pacing.</check>
+    <check>All committed content has original or compatible-license provenance.</check>
+  </completion-gate>
+</handoff>
