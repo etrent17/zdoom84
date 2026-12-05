@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "renderer.h"
+#include "palette.h"
 #include "platform/ce_platform.h"
 #include <stdint.h>
 
@@ -45,7 +46,7 @@ static void draw_number(int x, int y, unsigned value)
         char c = buffer[i]; buffer[i] = buffer[n - i - 1]; buffer[n - i - 1] = c;
     }
     buffer[n] = 0;
-    ui_draw_text(x, y, buffer, 255);
+    ui_draw_text(x, y, buffer, COLOR_TEXT);
 }
 static void draw_menu(const gameplay_state *state)
 {
@@ -61,39 +62,40 @@ static void draw_menu(const gameplay_state *state)
     case MENU_CAMPAIGN_COMPLETE: title = "CAMPAIGN COMPLETE"; first = "RESTART"; second = "TITLE"; break;
     default: return;
     }
-    renderer_draw_rect(10, 4, 76, 51, 16);
-    renderer_draw_rect(12, 6, 72, 47, 0);
-    renderer_draw_rect(12, 17, 72, 1, 96);
-    ui_draw_text(18, 9, title, 255);
-    ui_draw_text(24, 21, first, 255);
-    ui_draw_text(24, 29, second, 255);
-    ui_draw_text(24, 37, third, 255);
-    if (state->menu_cursor < 3) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", 255);
+    renderer_draw_rect(10, 4, 76, 51, COLOR_PANEL_EDGE);
+    renderer_draw_rect(12, 6, 72, 47, COLOR_BLACK);
+    renderer_draw_rect(12, 17, 72, 1, COLOR_ACCENT);
+    ui_draw_text(18, 9, title, COLOR_TEXT);
+    ui_draw_text(24, 21, first, COLOR_TEXT);
+    ui_draw_text(24, 29, second, COLOR_TEXT);
+    ui_draw_text(24, 37, third, COLOR_TEXT);
+    if (state->menu_cursor < 3) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", COLOR_ACCENT);
 }
 void ui_draw_attract(void)
 {
-    renderer_draw_rect(8, 52, 80, 10, 0);
-    ui_draw_text(12, 54, "DEMO PRESS A KEY", 255);
+    renderer_draw_rect(8, 52, 80, 10, COLOR_BLACK);
+    ui_draw_text(12, 54, "DEMO PRESS A KEY", COLOR_TEXT);
 }
 void ui_draw_gameplay(const gameplay_state *state, const char *level_name,
                       const char *status)
 {
     unsigned ammo_type;
     if (!state) return;
-    renderer_draw_rect(0, 55, ZDOOM84_LOGICAL_WIDTH, 9, 0);
-    ui_draw_text(1, 57, "HP", 255);
+    renderer_draw_rect(0, 55, ZDOOM84_LOGICAL_WIDTH, 9, COLOR_BLACK);
+    ui_draw_text(1, 57, "HP", COLOR_TEXT);
     draw_number(13, 57, state->player.health < 0 ? 0u : (unsigned)state->player.health);
-    ui_draw_text(32, 57, "AM", 255);
+    ui_draw_text(32, 57, "AM", COLOR_TEXT);
     ammo_type = state->player.current_weapon == WEAPON_MACHINEGUN ? 1u : 0u;
     draw_number(44, 57, state->player.ammo[ammo_type]);
-    ui_draw_text(69, 57, ammo_type ? "MG" : "PISTOL", 255);
-    ui_draw_text(1, 1, level_name, 0);
-    ui_draw_text(1, 8, status, 0);
+    ui_draw_text(69, 57, ammo_type ? "MG" : "PISTOL", COLOR_TEXT);
+    renderer_draw_rect(0, 0, 72, 7, COLOR_BLACK);
+    ui_draw_text(1, 1, level_name, COLOR_TEXT);
+    if (status) { renderer_draw_rect(0, 7, 32, 7, COLOR_BLACK); ui_draw_text(1, 8, status, COLOR_ACCENT); }
     if (state->menu != MENU_NONE) draw_menu(state);
 }
 void ui_draw_transition(const char *level_name)
 {
-    renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH, ZDOOM84_LOGICAL_HEIGHT, 0);
-    ui_draw_text(12, 22, "LEVEL COMPLETE", 255);
-    ui_draw_text(12, 33, level_name, 255);
+    renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH, ZDOOM84_LOGICAL_HEIGHT, COLOR_BLACK);
+    ui_draw_text(12, 22, "LEVEL COMPLETE", COLOR_TEXT);
+    ui_draw_text(12, 33, level_name, COLOR_TEXT);
 }

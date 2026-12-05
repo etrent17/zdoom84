@@ -36,8 +36,11 @@ int map_is_solid(const world_map_t *map, int x, int y) {
 int map_load(const world_map_t *source) {
     int x, y;
     if (source == 0 || source->tiles == 0 || source->width != MAP_WIDTH || source->height != MAP_HEIGHT) return 0;
-    for (y = 0; y < MAP_HEIGHT; ++y) for (x = 0; x < MAP_WIDTH; ++x)
-        active_map[y][x] = tile_empty(source->tiles[y * MAP_WIDTH + x]) ? TILE_EMPTY : TILE_WALL;
+    for (y = 0; y < MAP_HEIGHT; ++y) for (x = 0; x < MAP_WIDTH; ++x) {
+        uint8_t tile = source->tiles[y * MAP_WIDTH + x];
+        active_map[y][x] = tile_empty(tile) ? TILE_EMPTY :
+            (tile == TILE_WALL_METAL || tile == TILE_WALL_RUST ? tile : TILE_WALL);
+    }
     return 1;
 }
 void map_reset(void) { copy_builtin_map(); }

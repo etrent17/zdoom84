@@ -81,12 +81,27 @@ static void test_set_tile(void)
     check(map_is_empty(5, 5), "reset restores the built-in map");
 }
 
+static void test_material_tiles(void)
+{
+    uint8_t tiles[MAP_WIDTH * MAP_HEIGHT] = {0};
+    world_map_t map = {MAP_WIDTH, MAP_HEIGHT, tiles};
+    tiles[1] = TILE_WALL_METAL;
+    tiles[2] = TILE_WALL_RUST;
+    tiles[3] = '#';
+    check(map_load(&map), "material map loads");
+    check(map_tile_at(1, 0) == TILE_WALL_METAL && map_is_wall(1, 0), "metal stays solid and retains material");
+    check(map_tile_at(2, 0) == TILE_WALL_RUST && map_is_wall(2, 0), "rust stays solid and retains material");
+    check(map_tile_at(3, 0) == TILE_WALL && map_is_empty(0, 0), "legacy ASCII tiles retain behavior");
+    map_reset();
+}
+
 int main(void)
 {
     test_bounds();
     test_builtin_map();
     test_out_of_bounds_queries();
     test_set_tile();
+    test_material_tiles();
 
     if (failures != 0)
     {

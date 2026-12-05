@@ -15,8 +15,8 @@ done
 Generated headers are owned by `src/renderer/sprites.c`. Enemy, pickup, and
 projectile assets are used by the world renderer; weapon and impact assets are
 used for shot feedback. Index zero is transparent.
-The world renderer currently draws opaque pixels in its existing object colors;
-the generated RGB565 palettes are retained for a future shared color palette.
+The renderer maps opaque RGB565 source colors to a shared GraphX palette and
+uses fixed distance bands. Transparent pixels do not consume a palette entry.
 
 Animation metadata uses static direction sequences and fixed-duration frames.
 Frame selection is integer-only, loops, and supports horizontal mirroring. The

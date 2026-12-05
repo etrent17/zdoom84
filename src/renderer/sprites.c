@@ -119,10 +119,18 @@ int sprites_pixel(const sprite_bitmap *sprite, int x, int y)
 
 int sprites_frame_pixel(const sprite_frame *frame, int x, int y)
 {
+    return sprites_frame_index(frame, x, y) != 0;
+}
+
+uint8_t sprites_frame_index(const sprite_frame *frame, int x, int y)
+{
+    uint16_t offset;
     if (!frame || !frame->bitmap || frame->mirrored > 1) return 0;
     if (x < 0 || x >= frame->bitmap->width) return 0;
     if (frame->mirrored) x = frame->bitmap->width - 1 - x;
-    return sprites_pixel(frame->bitmap, x, y);
+    if (!sprites_pixel(frame->bitmap, x, y)) return 0;
+    offset = (uint16_t)((uint16_t)y * frame->bitmap->width + x);
+    return frame->bitmap->pixels[offset];
 }
 
 int sprites_collect_visible_enemies(const game_object_t *enemies,
