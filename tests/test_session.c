@@ -110,6 +110,8 @@ int main(void) {
     s.player.position.x = level->exit_x * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
     s.player.position.y = level->exit_y * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
     session_tick(&s, SESSION_KEY(SESSION_RIGHT)); session_tick(&s, 0);
+    CHECK(s.game.menu == MENU_LEVEL_COMPLETE && s.game.level_id == 0);
+    session_tick(&s, SESSION_KEY(SESSION_SELECT)); session_tick(&s, 0);
     CHECK(s.game.level_id == 1 && s.game.enemy_count == 2);
     CHECK(collision_position_valid(s.player.position.x, s.player.position.y));
     session_tick(&s, SESSION_KEY(SESSION_BACK)); session_tick(&s, 0);

@@ -38,6 +38,10 @@ echo "== game session tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_session.c" "$root/src/gameplay/session.c" "$root/src/gameplay/pacing.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/session"
 "$tmp/session"
 
+echo "== campaign scenario"
+cc $strict -O2 -I"$root/src" "$root/tests/test_campaign.c" "$root/src/gameplay/session.c" "$root/src/gameplay/gameplay.c" "$root/src/gameplay/level_selection.c" "$root/src/world/levels.c" "$root/src/renderer/ui.c" $raycaster_src -o "$tmp/campaign"
+"$tmp/campaign"
+
 echo "== collision tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision"
 "$tmp/collision"

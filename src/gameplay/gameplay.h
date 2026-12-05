@@ -15,7 +15,7 @@
 #define GAMEPLAY_STORAGE_BYTES 2048u
 
 typedef enum { WEAPON_PISTOL = 0, WEAPON_MACHINEGUN, WEAPON_COUNT } weapon_id;
-typedef enum { MENU_NONE = 0, MENU_TITLE, MENU_PAUSE, MENU_OPTIONS, MENU_SAVE, MENU_LOAD, MENU_DEAD } menu_id;
+typedef enum { MENU_NONE = 0, MENU_TITLE, MENU_PAUSE, MENU_OPTIONS, MENU_SAVE, MENU_LOAD, MENU_DEAD, MENU_LEVEL_COMPLETE, MENU_CAMPAIGN_COMPLETE } menu_id;
 
 typedef struct { uint8_t movement_speed; uint8_t turn_speed; uint8_t difficulty; uint8_t sound_enabled; } gameplay_config;
 typedef struct {

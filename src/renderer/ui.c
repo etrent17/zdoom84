@@ -59,7 +59,9 @@ static void draw_menu(const gameplay_state *state)
     case MENU_OPTIONS: title = "OPTIONS"; first = "SOUND"; second = "CONTROLS"; third = "BACK"; break;
     case MENU_SAVE: title = "SAVE"; first = "SAVE GAME"; second = "BACK"; third = ""; break;
     case MENU_LOAD: title = "LOAD"; first = "LOAD GAME"; second = "BACK"; third = ""; break;
-    case MENU_DEAD: title = "GAME OVER"; first = "RETRY"; second = "QUIT"; third = ""; break;
+    case MENU_DEAD: title = "GAME OVER"; first = "RETRY"; second = "TITLE"; break;
+    case MENU_LEVEL_COMPLETE: title = "LEVEL COMPLETE"; first = "CONTINUE"; second = "TITLE"; break;
+    case MENU_CAMPAIGN_COMPLETE: title = "CAMPAIGN COMPLETE"; first = "RESTART"; second = "TITLE"; break;
     default: return;
     }
     renderer_draw_rect(12, 6, 72, 47, 0);
@@ -68,6 +70,11 @@ static void draw_menu(const gameplay_state *state)
     ui_draw_text(24, 29, second, 255);
     ui_draw_text(24, 37, third, 255);
     if (state->menu_cursor < 3) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", 255);
+}
+void ui_draw_attract(void)
+{
+    renderer_draw_rect(8, 52, 80, 10, 0);
+    ui_draw_text(12, 54, "DEMO PRESS A KEY", 255);
 }
 void ui_draw_gameplay(const gameplay_state *state, const char *level_name,
                       const char *status)

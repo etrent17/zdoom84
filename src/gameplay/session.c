@@ -28,6 +28,8 @@ static void start_level(game_session *s, uint8_t level_id)
 }
 static void new_game(game_session *s)
 {
+    s->attract_active = 0;
+    s->title_idle_ticks = 0;
     gameplay_init(&s->game);
     start_level(s, 0);
     gameplay_close_menu(&s->game);
@@ -83,8 +85,7 @@ static void check_tile(game_session *s)
         }
     }
     if (x == level->exit_x && y == level->exit_y) {
-        if (s->game.level_id + 1u < LEVEL_COUNT) start_level(s, s->game.level_id + 1u);
-        else gameplay_open_menu(&s->game, MENU_TITLE);
+        gameplay_open_menu(&s->game, s->game.level_id + 1u < LEVEL_COUNT ? MENU_LEVEL_COMPLETE : MENU_CAMPAIGN_COMPLETE);
     }
 }
 static void fire(game_session *s)
@@ -113,13 +114,24 @@ static void fire(game_session *s)
 static void menu_input(game_session *s, session_input input)
 {
     if (s->game.menu != MENU_NONE) {
-        unsigned items = s->game.menu == MENU_PAUSE ? 3u : 2u;
+        unsigned items = (s->game.menu == MENU_PAUSE || s->game.menu == MENU_DEAD ||
+                          s->game.menu == MENU_LEVEL_COMPLETE || s->game.menu == MENU_CAMPAIGN_COMPLETE) ? 3u : 2u;
         if (input == SESSION_UP) gameplay_move_menu_cursor(&s->game, -1, (uint8_t)items);
         else if (input == SESSION_DOWN) gameplay_move_menu_cursor(&s->game, 1, (uint8_t)items);
         else if (input == SESSION_BACK && s->game.menu == MENU_PAUSE) gameplay_close_menu(&s->game);
         else if (input == SESSION_SELECT) {
-            if (s->game.menu == MENU_TITLE || s->game.menu == MENU_DEAD) {
+            if (s->game.menu == MENU_TITLE) {
                 if (s->game.menu_cursor == 0) new_game(s); else s->running = 0;
+            } else if (s->game.menu == MENU_DEAD || s->game.menu == MENU_CAMPAIGN_COMPLETE) {
+                if (s->game.menu_cursor == 0) new_game(s);
+                else if (s->game.menu_cursor == 1) gameplay_open_menu(&s->game, MENU_TITLE);
+                else s->running = 0;
+            } else if (s->game.menu == MENU_LEVEL_COMPLETE) {
+                if (s->game.menu_cursor == 0) {
+                    start_level(s, (uint8_t)(s->game.level_id + 1u));
+                    if (s->running) gameplay_close_menu(&s->game);
+                } else if (s->game.menu_cursor == 1) gameplay_open_menu(&s->game, MENU_TITLE);
+                else s->running = 0;
             } else if (s->game.menu == MENU_PAUSE) {
                 if (s->game.menu_cursor == 0) gameplay_close_menu(&s->game);
                 else if (s->game.menu_cursor == 1) gameplay_open_menu(&s->game, MENU_TITLE);
@@ -140,6 +152,16 @@ void session_tick(game_session *s, uint8_t keys)
     s->previous_keys = keys;
     if (s->game.menu != MENU_NONE) {
         uint8_t arrows = (uint8_t)(keys & (SESSION_KEY(SESSION_UP) | SESSION_KEY(SESSION_DOWN)));
+        if (s->game.menu == MENU_TITLE) {
+            if (keys) {
+                s->title_idle_ticks = 0;
+                if (s->attract_active) { s->attract_active = 0; return; }
+            } else {
+                if (s->title_idle_ticks == UINT16_MAX) s->title_idle_ticks = SESSION_ATTRACT_DELAY_TICKS;
+                else ++s->title_idle_ticks;
+                if (s->title_idle_ticks >= SESSION_ATTRACT_DELAY_TICKS) s->attract_active = 1;
+            }
+        } else { s->title_idle_ticks = 0; s->attract_active = 0; }
         if (!arrows) s->menu_repeat = 0;
         else if ((pressed & arrows) || (s->menu_repeat && --s->menu_repeat == 0)) {
             menu_input(s, (arrows & SESSION_KEY(SESSION_UP)) ? SESSION_UP : SESSION_DOWN);
@@ -172,9 +194,17 @@ void session_tick(game_session *s, uint8_t keys)
 void session_render(game_session *s)
 {
     const level_definition_t *level;
+    raycaster_player camera;
     if (!s) return;
     level = gameplay_current_level(&s->game);
     world_objects(s);
-    raycaster_render(&s->player, &s->visible, &s->stats);
+    camera = s->player;
+    if (s->attract_active && s->game.menu == MENU_TITLE) {
+        camera.angle = (uint16_t)((s->title_idle_ticks - SESSION_ATTRACT_DELAY_TICKS) * 128u);
+        raycaster_render(&camera, &s->visible, &s->stats);
+        ui_draw_attract();
+        return;
+    }
+    raycaster_render(&camera, &s->visible, &s->stats);
     ui_draw_gameplay(&s->game, level ? level->name : 0, 0);
 }
