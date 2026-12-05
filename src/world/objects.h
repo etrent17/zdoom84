@@ -27,9 +27,21 @@ typedef enum {
     ENEMY_STATE_REMOVED
 } enemy_state_t;
 
-typedef struct {
+typedef enum {
+    OBJECT_NONE = 0,
+    OBJECT_ENEMY,
+    OBJECT_PICKUP,
+    OBJECT_PROJECTILE
+} object_type;
+
+typedef struct game_object_t {
+    uint8_t active;
+    uint8_t type;
     int32_t x;
     int32_t y;
+    int32_t vx;
+    int32_t vy;
+    uint8_t ttl;
     int32_t radius;
     int32_t move_speed;
     int32_t attack_range;
@@ -40,7 +52,14 @@ typedef struct {
     int target_id;
 } game_object_t;
 
-typedef struct game_object_t game_object;
+typedef game_object_t game_object;
+
+#define OBJECT_MAX_COUNT 8
+
+typedef struct object_world {
+    game_object items[OBJECT_MAX_COUNT];
+    uint8_t fire_cooldown;
+} object_world;
 
 typedef struct {
     bool triggered;

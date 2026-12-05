@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "map.h"
+
 /*
  * Fixed-point player movement with circle-vs-tile collision.
  *
@@ -29,6 +31,8 @@ typedef struct
  * walls, so the player can never leave the map.
  */
 int collision_overlaps_wall(int32_t x, int32_t y);
+
+int collision_point_blocked(const world_map_t *map, int32_t x, int32_t y);
 
 /*
  * Returns 1 when the position is fully walkable: inside the map and
