@@ -21,7 +21,8 @@ void ce_platform_clear(uint8_t color)
 
 void ce_platform_draw_text(const char *text, int x, int y)
 {
-    gfx_SetTextFGColor(255);
+    /* GraphX uses 255 as the default transparent/text-background index. */
+    gfx_SetTextFGColor(0);
     gfx_PrintStringXY(text, x, y);
 }
 
