@@ -138,6 +138,7 @@ void renderer_draw_line(int x0, int y0, int x1, int y1, uint8_t color)
     int dy = -absolute_int(y1 - y0);
     int sy = y0 < y1 ? 1 : -1;
     int error = dx + dy;
+    int twice_error;
 
     for (;;)
     {
@@ -148,12 +149,14 @@ void renderer_draw_line(int x0, int y0, int x1, int y1, uint8_t color)
             break;
         }
 
-        if (2 * error >= dy)
+        twice_error = 2 * error;
+
+        if (twice_error >= dy)
         {
             error += dy;
             x0 += sx;
         }
-        if (2 * error <= dx)
+        if (twice_error <= dx)
         {
             error += dx;
             y0 += sy;
