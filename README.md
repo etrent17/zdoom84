@@ -19,3 +19,69 @@ This repository is an independent, unofficial porting effort and is not affiliat
 - Preserve the original engine and gameplay where practical
 - Evaluate a native CE graphics path while retaining the original low-resolution renderer as a baseline
 
+## Porting timeline
+
+### 1. Establish the CE toolchain
+
+- Choose native CE assembly or a C/assembly hybrid.
+- Replace the old SPASM build with a reproducible CE build.
+- Produce a minimal runnable CE program.
+
+### 2. Create a platform abstraction
+
+Replace the TI-83/83+ system layer with CE-specific modules for:
+
+- Program entry and exit
+- Memory allocation
+- Keyboard input
+- Framebuffer access
+- Timing
+- Interrupts
+- Save storage
+
+### 3. Boot test
+
+Before porting the game, display a test screen and verify:
+
+- The program starts and exits cleanly.
+- Keyboard input works.
+- Screen-buffer writes work.
+- Timing is stable.
+- The calculator does not reset or corrupt the operating system.
+
+### 4. Port the renderer
+
+- First render the existing 96×64 monochrome image.
+- Connect the existing wall, sprite, weapon, and HUD routines.
+- Consider scaling or 320×240 color output only after the baseline renderer works.
+
+### 5. Port the game loop
+
+- Replace the old interrupt-driven timing model.
+- Initially use a controlled main loop with a frame counter.
+- Reintroduce interrupts only if they provide a clear benefit.
+
+### 6. Port menus and persistence
+
+- Adapt menu coordinates and text rendering.
+- Implement CE-compatible save behavior.
+- Verify suspend, continue, game-over, and level transitions.
+
+### 7. Optimize and enhance
+
+- Profile ray casting and sprite drawing.
+- Increase resolution or color depth.
+- Add CE-specific controls and optional visual effects.
+
+## File triage
+
+The first files requiring substantial changes are:
+
+1. `build`
+2. `system.inc`
+3. `doom.z80`
+4. `intrrpt.z80`
+5. Hardware-dependent portions of `routines.z80`
+6. `display.z80`
+
+The game logic should remain largely intact until the CE platform layer and a basic framebuffer are working.
