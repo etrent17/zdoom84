@@ -3,11 +3,15 @@
 #include "renderer.h"
 #include "platform/ce_platform.h"
 #include "world/map.h"
+#include "world/objects.h"
+#include "sprites.h"
 
 #include <stdint.h>
 
 #define FIXED_ONE COLLISION_UNITS_PER_TILE
 #define MAX_DDA_STEPS 64
+
+static uint16_t wall_depth[ZDOOM84_LOGICAL_WIDTH];
 
 static int32_t absolute_fixed(int32_t value)
 {
@@ -81,7 +85,105 @@ void raycaster_move_player(raycaster_player *player, int32_t distance)
     collision_move_player(&player->position, dx, dy);
 }
 
-void raycaster_render(const raycaster_player *player, raycaster_stats *stats)
+static void draw_objects(const raycaster_player *player,
+                         const object_world *world)
+{
+    int order[OBJECT_MAX_COUNT];
+    int count = 0;
+    int i;
+    int32_t forward_x = cosine(player->angle);
+    int32_t forward_y = sine(player->angle);
+    int32_t right_x = -forward_y;
+    int32_t right_y = forward_x;
+
+    for (i = 0; i < OBJECT_MAX_COUNT; ++i)
+    {
+        if (world->items[i].active)
+        {
+            order[count++] = i;
+        }
+    }
+    for (i = 1; i < count; ++i)
+    {
+        int value = order[i];
+        int k = i;
+        int32_t value_depth = ((int64_t)(world->items[value].x - player->position.x) *
+                               forward_x +
+                               (int64_t)(world->items[value].y - player->position.y) *
+                               forward_y) / FIXED_ONE;
+        while (k > 0)
+        {
+            int previous = order[k - 1];
+            int32_t previous_depth = ((int64_t)(world->items[previous].x - player->position.x) *
+                                      forward_x +
+                                      (int64_t)(world->items[previous].y - player->position.y) *
+                                      forward_y) / FIXED_ONE;
+            if (previous_depth >= value_depth)
+            {
+                break;
+            }
+            order[k] = previous;
+            --k;
+        }
+        order[k] = value;
+    }
+
+    for (i = 0; i < count; ++i)
+    {
+        const game_object *object = &world->items[order[i]];
+        const sprite_bitmap *sprite;
+        int32_t dx = object->x - player->position.x;
+        int32_t dy = object->y - player->position.y;
+        int32_t depth = (int32_t)(((int64_t)dx * forward_x +
+                                   (int64_t)dy * forward_y) / FIXED_ONE);
+        int32_t lateral = (int32_t)(((int64_t)dx * right_x +
+                                     (int64_t)dy * right_y) / FIXED_ONE);
+        int size;
+        int center_x;
+        int top;
+        int x;
+        int y;
+
+        if (depth <= FIXED_ONE / 8)
+        {
+            continue;
+        }
+        sprite = sprites_get((sprite_id)(object->type - OBJECT_ENEMY));
+        if (sprite == 0)
+        {
+            continue;
+        }
+        size = (int)(((int64_t)ZDOOM84_LOGICAL_HEIGHT * FIXED_ONE) / depth);
+        center_x = ZDOOM84_LOGICAL_WIDTH / 2 +
+                   (int)(((int64_t)lateral * ZDOOM84_LOGICAL_WIDTH) / depth);
+        top = (ZDOOM84_LOGICAL_HEIGHT - size) / 2;
+        for (y = 0; y < size; ++y)
+        {
+            int screen_y = top + y;
+            int sprite_y = (y * sprite->height) / size;
+            for (x = 0; x < size; ++x)
+            {
+                int screen_x = center_x - size / 2 + x;
+                int sprite_x = (x * sprite->width) / size;
+                uint16_t depth_byte = depth > 16776960 ? 65535u :
+                    (uint16_t)(depth >> 8);
+                if (sprites_pixel(sprite, sprite_x, sprite_y) &&
+                    screen_x >= 0 && screen_x < ZDOOM84_LOGICAL_WIDTH &&
+                    screen_y >= 0 && screen_y < ZDOOM84_LOGICAL_HEIGHT &&
+                    depth_byte < wall_depth[screen_x])
+                {
+                    renderer_draw_pixel(screen_x, screen_y,
+                        object->type == OBJECT_PICKUP ? 64 :
+                        object->type == OBJECT_PROJECTILE ? 96 : 16);
+                }
+            }
+        }
+    }
+}
+
+void raycaster_render(const raycaster_player *player,
+                      const struct object_world *world,
+                      raycaster_stats *stats)
 {
     int column;
     raycaster_stats local;
@@ -184,6 +286,7 @@ void raycaster_render(const raycaster_player *player, raycaster_stats *stats)
         }
         if (!hit)
         {
+            wall_depth[column] = 65535u;
             continue;
         }
 
@@ -197,11 +300,19 @@ void raycaster_render(const raycaster_player *player, raycaster_stats *stats)
             perpendicular = FIXED_ONE / 16;
         }
 
+        wall_depth[column] = perpendicular > 16776960 ? 65535u :
+                             (uint16_t)(perpendicular >> 8);
+
         wall_height = (int)(((int64_t)ZDOOM84_LOGICAL_HEIGHT * FIXED_ONE) /
                             perpendicular);
         top = (ZDOOM84_LOGICAL_HEIGHT - wall_height) / 2;
         bottom = top + wall_height - 1;
         renderer_draw_vspan(column, top, bottom, side == 0 ? 0 : 32);
+    }
+
+    if (world != 0)
+    {
+        draw_objects(player, world);
     }
 
     if (stats != 0)
