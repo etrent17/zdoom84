@@ -1,0 +1,93 @@
+#include "ui.h"
+#include "renderer.h"
+#include "platform/ce_platform.h"
+#include <stdint.h>
+
+/* Three by five glyphs, top row in the high bits. */
+static const uint16_t letters[] = {
+    0x7bed,0x6bae,0x7927,0x6b6e,0x79a7,0x79a4,0x797b,0x5bed,0x7497,
+    0x124e,0x5bad,0x4927,0x5fed,0x5f6d,0x7b6f,0x7be4,0x7b7b,0x7bed,
+    0x79cf,0x7492,0x5b6f,0x5b6a,0x5ffd,0x5aad,0x5a92,0x72a7
+};
+static const uint16_t digits[] = {
+    0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf
+};
+static uint16_t glyph(unsigned char c)
+{
+    if (c >= 'a' && c <= 'z') c = (unsigned char)(c - 'a' + 'A');
+    if (c >= 'A' && c <= 'Z') return letters[c - 'A'];
+    if (c >= '0' && c <= '9') return digits[c - '0'];
+    if (c == '-') return 0x01c0;
+    if (c == ':') return 0x0410;
+    if (c == '>') return 0x4440;
+    if (c == '.') return 0x0002;
+    return 0;
+}
+void ui_draw_text(int x, int y, const char *text, unsigned char color)
+{
+    if (!text) return;
+    while (*text && x < ZDOOM84_LOGICAL_WIDTH) {
+        uint16_t bits = glyph((unsigned char)*text++);
+        int row, col;
+        for (row = 0; row < 5; ++row)
+            for (col = 0; col < 3; ++col)
+                if (bits & (uint16_t)(1u << (14 - row * 3 - col)))
+                    renderer_draw_pixel(x + col, y + row, color);
+        x += 4;
+    }
+}
+static void draw_number(int x, int y, unsigned value)
+{
+    char buffer[6];
+    int n = 0, i;
+    do { buffer[n++] = (char)('0' + value % 10u); value /= 10u; } while (value && n < 5);
+    for (i = 0; i < n / 2; ++i) {
+        char c = buffer[i]; buffer[i] = buffer[n - i - 1]; buffer[n - i - 1] = c;
+    }
+    buffer[n] = 0;
+    ui_draw_text(x, y, buffer, 255);
+}
+static void draw_menu(const gameplay_state *state)
+{
+    const char *title;
+    const char *first = "RESUME";
+    const char *second = "OPTIONS";
+    const char *third = "QUIT";
+    switch (state->menu) {
+    case MENU_TITLE: title = "ZDOOM84"; first = "NEW GAME"; second = "LOAD"; break;
+    case MENU_PAUSE: title = "PAUSED"; break;
+    case MENU_OPTIONS: title = "OPTIONS"; first = "SOUND"; second = "CONTROLS"; third = "BACK"; break;
+    case MENU_SAVE: title = "SAVE"; first = "SAVE GAME"; second = "BACK"; third = ""; break;
+    case MENU_LOAD: title = "LOAD"; first = "LOAD GAME"; second = "BACK"; third = ""; break;
+    case MENU_DEAD: title = "GAME OVER"; first = "RETRY"; second = "TITLE"; third = ""; break;
+    default: return;
+    }
+    renderer_draw_rect(12, 6, 72, 47, 0);
+    ui_draw_text(18, 9, title, 255);
+    ui_draw_text(24, 21, first, 255);
+    ui_draw_text(24, 29, second, 255);
+    ui_draw_text(24, 37, third, 255);
+    if (state->menu_cursor < 3) ui_draw_text(16, 21 + 8 * state->menu_cursor, ">", 255);
+}
+void ui_draw_gameplay(const gameplay_state *state, const char *level_name,
+                      const char *status)
+{
+    unsigned ammo_type;
+    if (!state) return;
+    renderer_draw_rect(0, 55, ZDOOM84_LOGICAL_WIDTH, 9, 0);
+    ui_draw_text(1, 57, "HP", 255);
+    draw_number(13, 57, state->player.health < 0 ? 0u : (unsigned)state->player.health);
+    ui_draw_text(32, 57, "AM", 255);
+    ammo_type = state->player.current_weapon == WEAPON_MACHINEGUN ? 1u : 0u;
+    draw_number(44, 57, state->player.ammo[ammo_type]);
+    ui_draw_text(69, 57, ammo_type ? "MG" : "PISTOL", 255);
+    ui_draw_text(1, 1, level_name, 0);
+    ui_draw_text(1, 8, status, 0);
+    if (state->menu != MENU_NONE) draw_menu(state);
+}
+void ui_draw_transition(const char *level_name)
+{
+    renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH, ZDOOM84_LOGICAL_HEIGHT, 0);
+    ui_draw_text(12, 22, "LEVEL COMPLETE", 255);
+    ui_draw_text(12, 33, level_name, 255);
+}
