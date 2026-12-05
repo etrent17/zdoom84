@@ -18,6 +18,13 @@
 #define TILE_EMPTY 0u
 #define TILE_WALL 1u
 
+typedef struct
+{
+    int width;
+    int height;
+    const uint8_t *tiles;
+} world_map_t;
+
 /*
  * Returns 1 when (x, y) is inside the map grid.
  * Out-of-range coordinates are never treated as walls.
@@ -42,6 +49,8 @@ int map_is_wall(int x, int y);
  * Out-of-range coordinates are not walkable.
  */
 int map_is_empty(int x, int y);
+
+int map_is_solid(const world_map_t *map, int x, int y);
 
 /*
  * Resets the built-in map to its initial state.

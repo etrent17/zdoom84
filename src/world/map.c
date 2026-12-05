@@ -63,6 +63,16 @@ int map_is_empty(int x, int y)
     return map_in_bounds(x, y) && active_map[y][x] == TILE_EMPTY;
 }
 
+int map_is_solid(const world_map_t *map, int x, int y)
+{
+    if (map == 0 || map->tiles == 0 || x < 0 || y < 0 ||
+        x >= map->width || y >= map->height)
+    {
+        return 1;
+    }
+    return map->tiles[y * map->width + x] != TILE_EMPTY;
+}
+
 void map_reset(void)
 {
     copy_builtin_map();
