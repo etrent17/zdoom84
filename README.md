@@ -73,9 +73,23 @@ Before porting the game, display a test screen and verify:
 - Increase resolution or color depth.
 - Add CE-specific controls and optional visual effects.
 
+## CE bring-up project
+
+The `makefile` and `src/` directory contain an independent first executable for the TI-84 Plus CE. This bring-up program is intentionally separate from the original engine and is used to verify the CEdev build, graphics initialization, framebuffer access, keyboard input, and clean return to the TI-OS.
+
+Build it with the current CEdev toolchain:
+
+```sh
+make
+```
+
+The resulting program should be placed in `bin/ZDOOM84.8xp`.
+
+Once this baseline builds and runs, the CE platform layer can be expanded and the original engine can be migrated incrementally.
+
 ## File triage
 
-The first files requiring substantial changes are:
+The first original-engine files requiring substantial changes are:
 
 1. `build`
 2. `system.inc`
