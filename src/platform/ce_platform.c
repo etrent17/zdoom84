@@ -88,25 +88,27 @@ void ce_platform_logical_present(void)
 {
     int logical_y;
     int logical_x;
-    int scale_y;
-    int scale_x;
 
     for (logical_y = 0; logical_y < ZDOOM84_LOGICAL_HEIGHT; ++logical_y)
     {
+        uint8_t *screen_row = &gfx_vbuffer[
+            ZDOOM84_LOGICAL_OFFSET_Y + logical_y * ZDOOM84_LOGICAL_SCALE]
+            [ZDOOM84_LOGICAL_OFFSET_X];
+        const uint8_t *logical_row = &logical_buffer[
+            logical_y * ZDOOM84_LOGICAL_WIDTH];
+
+        /* Expand each logical pixel horizontally to three screen pixels. */
         for (logical_x = 0; logical_x < ZDOOM84_LOGICAL_WIDTH; ++logical_x)
         {
-            uint8_t color = logical_buffer[logical_y * ZDOOM84_LOGICAL_WIDTH + logical_x];
-            int screen_x = ZDOOM84_LOGICAL_OFFSET_X + logical_x * ZDOOM84_LOGICAL_SCALE;
-            int screen_y = ZDOOM84_LOGICAL_OFFSET_Y + logical_y * ZDOOM84_LOGICAL_SCALE;
-
-            for (scale_y = 0; scale_y < ZDOOM84_LOGICAL_SCALE; ++scale_y)
-            {
-                for (scale_x = 0; scale_x < ZDOOM84_LOGICAL_SCALE; ++scale_x)
-                {
-                    gfx_vbuffer[screen_y + scale_y][screen_x + scale_x] = color;
-                }
-            }
+            uint8_t color = logical_row[logical_x];
+            screen_row[logical_x * 3] = color;
+            screen_row[logical_x * 3 + 1] = color;
+            screen_row[logical_x * 3 + 2] = color;
         }
+
+        /* Duplicate the expanded row vertically. */
+        memcpy(screen_row + 320, screen_row, 288);
+        memcpy(screen_row + 640, screen_row, 288);
     }
 
     gfx_SwapDraw();
