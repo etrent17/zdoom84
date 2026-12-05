@@ -1,5 +1,6 @@
 #include "renderer/raycaster.h"
 #include "renderer/renderer.h"
+#include "renderer/palette.h"
 #include "platform/ce_platform.h"
 #include "world/map.h"
 #include "world/objects.h"
@@ -12,6 +13,8 @@ int main(void) {
     uint8_t background[ZDOOM84_LOGICAL_WIDTH * ZDOOM84_LOGICAL_HEIGHT];
     const uint8_t *frame;
     int i, changed = 0, same = 0;
+    uint8_t first_color = 0;
+    int multiple_colors = 0;
     map_reset();
     memset(&world, 0, sizeof(world));
     player.position.x = 2 * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
@@ -27,11 +30,13 @@ int main(void) {
     frame = renderer_framebuffer();
     for (i = 0; i < (int)sizeof(background); ++i) {
         if (frame[i] != background[i]) {
-            if (frame[i] != 64) { fputs("unexpected sprite color\n", stderr); return 1; }
+            if (frame[i] < COLOR_SPRITE_BASE || frame[i] >= COLOR_COUNT) { fputs("unexpected sprite color\n", stderr); return 1; }
+            if (!first_color) first_color = frame[i];
+            else if (first_color != frame[i]) multiple_colors = 1;
             ++changed;
         } else ++same;
     }
-    if (!changed || !same) { fputs("sprite or transparent background missing\n", stderr); return 1; }
+    if (!changed || !same || !multiple_colors) { fputs("sprite colors or transparent background missing\n", stderr); return 1; }
     map_set_tile(3, 10, TILE_WALL);
     raycaster_render(&player, 0, 0);
     memcpy(background, renderer_framebuffer(), sizeof(background));

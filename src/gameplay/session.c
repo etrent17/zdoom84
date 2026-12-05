@@ -3,6 +3,7 @@
 #include "renderer/ui.h"
 #include "renderer/renderer.h"
 #include "renderer/sprites.h"
+#include "renderer/palette.h"
 #include "world/levels.h"
 #include <string.h>
 
@@ -202,14 +203,19 @@ void session_tick(game_session *s, uint8_t keys)
         if (attack.triggered) gameplay_damage_player(&s->game, 10);
     }
 }
-static void overlay_bitmap(const sprite_bitmap *bitmap, int x, int y, int scale, uint8_t color)
+static void overlay_bitmap(const sprite_bitmap *bitmap, int x, int y, int scale, int color)
 {
     int bx, by, sx, sy;
-    if (!bitmap) return;
+    uint8_t mapped[256];
+    unsigned i;
+    if (!bitmap || bitmap->palette_size > 256) return;
+    if (color < 0) for (i = 1; i < bitmap->palette_size; ++i)
+        mapped[i] = palette_sprite_color(bitmap->palette[i], 0);
     for (by = 0; by < bitmap->height; ++by) for (bx = 0; bx < bitmap->width; ++bx)
         if (sprites_pixel(bitmap, bx, by))
             for (sy = 0; sy < scale; ++sy) for (sx = 0; sx < scale; ++sx)
-                renderer_draw_pixel(x + bx * scale + sx, y + by * scale + sy, color);
+                renderer_draw_pixel(x + bx * scale + sx, y + by * scale + sy,
+                    color < 0 ? mapped[bitmap->pixels[by * bitmap->width + bx]] : (uint8_t)color);
 }
 void session_render(game_session *s)
 {
@@ -229,14 +235,16 @@ void session_render(game_session *s)
     s->stats.frame = s->game.tick;
     raycaster_render(&camera, &s->visible, &s->stats);
     if (s->game.menu == MENU_NONE) {
-        overlay_bitmap(sprites_get(SPRITE_WEAPON), 40, s->shot_effect ? 36 : 40, 2, 16);
-        if (s->shot_effect) renderer_draw_rect(47, 37, 3, 3, 96);
-        renderer_draw_pixel(48, 29, 0); renderer_draw_pixel(48, 33, 0);
-        renderer_draw_pixel(46, 31, 0); renderer_draw_pixel(50, 31, 0);
-        if (s->hit_effect) overlay_bitmap(sprites_get(SPRITE_IMPACT), 44, 27, 1, 96);
+        overlay_bitmap(sprites_get(SPRITE_WEAPON), 40, s->shot_effect ? 36 : 40, 2, -1);
+        if (s->shot_effect) renderer_draw_rect(47, 37, 3, 3, COLOR_ACCENT);
+        renderer_draw_rect(45, 30, 7, 3, COLOR_BLACK);
+        renderer_draw_rect(47, 28, 3, 7, COLOR_BLACK);
+        renderer_draw_pixel(48, 29, COLOR_CROSSHAIR); renderer_draw_pixel(48, 33, COLOR_CROSSHAIR);
+        renderer_draw_pixel(46, 31, COLOR_CROSSHAIR); renderer_draw_pixel(50, 31, COLOR_CROSSHAIR);
+        if (s->hit_effect) overlay_bitmap(sprites_get(SPRITE_IMPACT), 44, 27, 1, -1);
     }
     ui_draw_gameplay(&s->game, level ? level->name : 0,
                      s->notice == 1 ? "HEALTH" : s->notice == 2 ? "AMMO" : 0);
-    if (s->game.menu == MENU_NONE) overlay_bitmap(sprites_interface_hud(), 89, 1, 1, 16);
-    if (s->game.menu == MENU_TITLE) overlay_bitmap(sprites_interface_title(), 18, 9, 1, 255);
+    if (s->game.menu == MENU_NONE) overlay_bitmap(sprites_interface_hud(), 89, 1, 1, COLOR_ALERT);
+    if (s->game.menu == MENU_TITLE) overlay_bitmap(sprites_interface_title(), 18, 9, 1, COLOR_TEXT);
 }

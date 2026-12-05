@@ -10,13 +10,17 @@ trap 'rm -rf "$tmp"' EXIT
 strict="-std=c99 -Wall -Wextra -Werror -pedantic"
 src="$root/src/renderer/renderer.c"
 world_src="$root/src/world/map.c $root/src/world/collision.c"
-raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $root/src/world/objects.c $world_src"
+raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $root/src/renderer/palette.c $root/src/world/objects.c $world_src"
 object_src="$raycaster_src"
 gameplay_src="$root/src/gameplay/gameplay.c $root/src/world/objects.c $root/src/world/map.c $root/src/world/collision.c"
 
 echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
 "$tmp/basic"
+
+echo "== palette and contrast tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_palette.c" "$root/src/renderer/palette.c" -o "$tmp/palette"
+"$tmp/palette"
 
 echo "== map tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map"

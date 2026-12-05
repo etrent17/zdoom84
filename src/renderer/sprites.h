@@ -10,8 +10,7 @@ typedef enum {
     SPRITE_WEAPON, SPRITE_IMPACT, SPRITE_COUNT
 } sprite_id;
 
-/* Pixel index 0 is transparent. The palette is RGB565; the world renderer
- * currently uses an object color for all nontransparent pixels. */
+/* Pixel index 0 is transparent. Source palettes are RGB565. */
 typedef struct {
     uint8_t width, height;
     uint16_t palette_size;
@@ -46,6 +45,7 @@ const sprite_bitmap *sprites_interface_title(void);
 const sprite_bitmap *sprites_interface_hud(void);
 int sprites_pixel(const sprite_bitmap *sprite, int x, int y);
 int sprites_frame_pixel(const sprite_frame *frame, int x, int y);
+uint8_t sprites_frame_index(const sprite_frame *frame, int x, int y);
 
 typedef struct {
     int enemy_id;

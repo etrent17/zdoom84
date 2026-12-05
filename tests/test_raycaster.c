@@ -1,5 +1,6 @@
 #include "renderer/raycaster.h"
 #include "renderer/renderer.h"
+#include "renderer/palette.h"
 #include "platform/ce_platform.h"
 #include "world/map.h"
 
@@ -68,9 +69,27 @@ static void test_render_stats_and_frame(void)
     check(stats.frame == 1, "render increments the frame counter");
     for (i = 0; i < ZDOOM84_LOGICAL_WIDTH * ZDOOM84_LOGICAL_HEIGHT; ++i)
     {
-        non_background |= frame[i] != 245 && frame[i] != 255;
+        non_background |= frame[i] != COLOR_FLOOR && frame[i] != COLOR_SKY;
     }
     check(non_background, "raycaster draws wall columns");
+}
+
+static void test_material_render(void)
+{
+    raycaster_player player;
+    uint8_t metal, rust;
+    map_reset();
+    player.position.x = 2 * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    player.position.y = 4 * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
+    player.angle = 0;
+    map_set_tile(3, 4, TILE_WALL_METAL);
+    raycaster_render(&player, 0, 0);
+    metal = renderer_framebuffer()[32 * ZDOOM84_LOGICAL_WIDTH + 48];
+    map_set_tile(3, 4, TILE_WALL_RUST);
+    raycaster_render(&player, 0, 0);
+    rust = renderer_framebuffer()[32 * ZDOOM84_LOGICAL_WIDTH + 48];
+    check(metal == COLOR_WALL_BASE + 4 && rust == COLOR_WALL_BASE + 8,
+          "wall material changes visible center column");
 }
 
 int main(void)
@@ -78,6 +97,7 @@ int main(void)
     test_player_and_turning();
     test_movement_collides();
     test_render_stats_and_frame();
+    test_material_render();
 
     if (failures != 0)
     {

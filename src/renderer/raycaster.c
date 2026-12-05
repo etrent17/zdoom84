@@ -5,6 +5,7 @@
 #include "world/map.h"
 #include "world/objects.h"
 #include "sprites.h"
+#include "palette.h"
 
 #include <stdint.h>
 
@@ -149,6 +150,8 @@ static void draw_objects(const raycaster_player *player,
         int center_x;
         int top;
         int x, y, x_start, x_end, y_start, y_end;
+        uint8_t colors[256];
+        unsigned color_index;
 
         if (depth <= FIXED_ONE / 8)
         {
@@ -163,10 +166,12 @@ static void draw_objects(const raycaster_player *player,
             object->type == OBJECT_ENEMY && object->state != ENEMY_STATE_CHASING ? 0 : frame_tick,
             object->type == OBJECT_ENEMY && ((int64_t)object->vx * dy - (int64_t)object->vy * dx) < 0 ? 1 : 0);
         sprite = frame ? frame->bitmap : 0;
-        if (sprite == 0)
+        if (sprite == 0 || sprite->palette_size > 256)
         {
             continue;
         }
+        for (color_index = 1; color_index < sprite->palette_size; ++color_index)
+            colors[color_index] = palette_sprite_color(sprite->palette[color_index], depth);
         size = (int)(((int64_t)ZDOOM84_LOGICAL_HEIGHT * FIXED_ONE) / depth);
         center_x = ZDOOM84_LOGICAL_WIDTH / 2 +
                    (int)(((int64_t)lateral * ZDOOM84_LOGICAL_WIDTH) / depth);
@@ -187,14 +192,11 @@ static void draw_objects(const raycaster_player *player,
                 int sprite_x = ((x - (center_x - size / 2)) * sprite->width) / size;
                 uint16_t depth_byte = depth > 16776960 ? 65535u :
                     (uint16_t)(depth >> 8);
-                if (sprites_frame_pixel(frame, sprite_x, sprite_y) &&
-                    depth_byte < wall_depth[x])
+                uint8_t pixel = sprites_frame_index(frame, sprite_x, sprite_y);
+                if (pixel && depth_byte < wall_depth[x])
                 {
-                    renderer_draw_pixel(x, y,
-                        object->type == OBJECT_PICKUP ? 64 :
-                        object->type == OBJECT_PROJECTILE ? 96 :
-                        object->state == ENEMY_STATE_HURT ? 96 :
-                        object->state == ENEMY_STATE_DEAD ? 32 : 16);
+                    renderer_draw_pixel(x, y, object->type == OBJECT_ENEMY && object->state == ENEMY_STATE_HURT
+                        ? COLOR_ALERT : colors[pixel]);
                 }
             }
         }
@@ -216,9 +218,9 @@ void raycaster_render(const raycaster_player *player,
     local.max_steps = 0;
     local.frame = stats == 0 ? 0 : stats->frame + 1u;
 
-    renderer_clear(245);
+    renderer_clear(COLOR_FLOOR);
     renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH,
-                       ZDOOM84_LOGICAL_HEIGHT / 2, 255);
+                       ZDOOM84_LOGICAL_HEIGHT / 2, COLOR_SKY);
 
     if (player == 0)
     {
@@ -328,7 +330,8 @@ void raycaster_render(const raycaster_player *player,
                             perpendicular);
         top = (ZDOOM84_LOGICAL_HEIGHT - wall_height) / 2;
         bottom = top + wall_height - 1;
-        renderer_draw_vspan(column, top, bottom, side == 0 ? 0 : 32);
+        renderer_draw_vspan(column, top, bottom,
+                            palette_wall_color(map_tile_at(map_x, map_y), map_x, map_y, side, perpendicular));
     }
 
     if (world != 0)

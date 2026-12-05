@@ -1,5 +1,6 @@
 #include "ce_platform.h"
 #include "scaler.h"
+#include "renderer/palette.h"
 
 #include <graphx.h>
 #include <ti/getcsc.h>
@@ -7,7 +8,11 @@
 void ce_platform_begin(void)
 {
     gfx_Begin();
+    gfx_SetPalette(game_palette, sizeof(game_palette), 0);
     gfx_SetDrawBuffer();
+    gfx_FillScreen(COLOR_BLACK);
+    gfx_SwapDraw();
+    gfx_FillScreen(COLOR_BLACK);
 }
 
 void ce_platform_end(void)

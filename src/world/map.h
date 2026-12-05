@@ -7,6 +7,8 @@
 #define MAP_HEIGHT 16
 #define TILE_EMPTY 0u
 #define TILE_WALL 1u
+#define TILE_WALL_METAL 2u
+#define TILE_WALL_RUST 3u
 
 typedef struct { int width; int height; const uint8_t *tiles; } world_map_t;
 
