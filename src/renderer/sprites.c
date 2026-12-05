@@ -27,14 +27,20 @@ static const sprite_frame frames[SPRITE_COUNT] = {
 static const sprite_frame enemy_walk_frames[] = {
     {&bitmaps[SPRITE_ENEMY], 8, 0}, {&walk, 8, 0}
 };
+static const sprite_frame enemy_walk_mirrored[] = {
+    {&bitmaps[SPRITE_ENEMY], 8, 1}, {&walk, 8, 1}
+};
+static const sprite_sequence enemy_directions[] = {
+    {enemy_walk_frames, 2}, {enemy_walk_mirrored, 2}
+};
 #define SEQUENCE(n) { &frames[n], 1 }
 static const sprite_sequence sequences[SPRITE_COUNT] = {
-    {enemy_walk_frames, 2}, SEQUENCE(SPRITE_PICKUP), SEQUENCE(SPRITE_PROJECTILE),
+    SEQUENCE(SPRITE_ENEMY), SEQUENCE(SPRITE_PICKUP), SEQUENCE(SPRITE_PROJECTILE),
     SEQUENCE(SPRITE_WEAPON), SEQUENCE(SPRITE_IMPACT)
 };
 #define ANIMATION(n) { &sequences[n], 1 }
 static const sprite_animation animations[SPRITE_COUNT] = {
-    ANIMATION(SPRITE_ENEMY), ANIMATION(SPRITE_PICKUP), ANIMATION(SPRITE_PROJECTILE),
+    {enemy_directions, 2}, ANIMATION(SPRITE_PICKUP), ANIMATION(SPRITE_PROJECTILE),
     ANIMATION(SPRITE_WEAPON), ANIMATION(SPRITE_IMPACT)
 };
 

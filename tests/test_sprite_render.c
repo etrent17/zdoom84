@@ -75,6 +75,24 @@ int main(void) {
     if (memcmp(background, renderer_framebuffer(), sizeof(background)) != 0) {
         fputs("sprite behind camera was visible\n", stderr); return 1;
     }
+    {
+        raycaster_stats stats;
+        memset(&stats, 0, sizeof(stats));
+        world.items[0].type = OBJECT_ENEMY;
+        world.items[0].state = ENEMY_STATE_CHASING;
+        world.items[0].x = player.position.x + 2 * COLLISION_UNITS_PER_TILE;
+        world.items[0].y = player.position.y;
+        world.items[0].vy = 1;
+        stats.frame = 7;
+        raycaster_render(&player, &world, &stats);
+        memcpy(background, renderer_framebuffer(), sizeof(background));
+        world.items[0].vy = -1;
+        stats.frame = 7;
+        raycaster_render(&player, &world, &stats);
+        if (!memcmp(background, renderer_framebuffer(), sizeof(background))) {
+            fputs("directional sprite was not mirrored\n", stderr); return 1;
+        }
+    }
     puts("sprite rendering tests passed");
     return 0;
 }

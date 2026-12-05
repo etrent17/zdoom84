@@ -33,6 +33,8 @@ int main(void) {
     check(sprites_select_frame(sprites_get_animation(SPRITE_ENEMY), 0, 0)->bitmap !=
           sprites_select_frame(sprites_get_animation(SPRITE_ENEMY), 8, 0)->bitmap,
           "enemy walk animation changes at tick boundary");
+    check(sprites_select_frame(sprites_get_animation(SPRITE_ENEMY), 8, 1)->mirrored == 1,
+          "enemy alternate direction is mirrored");
     check(sprites_valid_animation(&animation), "multi-frame directional metadata valid");
     check(sprites_select_frame(&animation, 0, 0) == &frames[0], "first frame begins at zero");
     check(sprites_select_frame(&animation, 1, 0) == &frames[0], "frame duration respected");

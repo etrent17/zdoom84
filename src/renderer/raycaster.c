@@ -160,7 +160,8 @@ static void draw_objects(const raycaster_player *player,
         }
         frame = sprites_select_frame(
             sprites_get_animation((sprite_id)(object->type - OBJECT_ENEMY)),
-            object->type == OBJECT_ENEMY && object->state != ENEMY_STATE_CHASING ? 0 : frame_tick, 0);
+            object->type == OBJECT_ENEMY && object->state != ENEMY_STATE_CHASING ? 0 : frame_tick,
+            object->type == OBJECT_ENEMY && ((int64_t)object->vx * dy - (int64_t)object->vy * dx) < 0 ? 1 : 0);
         sprite = frame ? frame->bitmap : 0;
         if (sprite == 0)
         {

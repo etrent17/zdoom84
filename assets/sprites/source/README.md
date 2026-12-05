@@ -20,5 +20,6 @@ the generated RGB565 palettes are retained for a future shared color palette.
 
 Animation metadata uses static direction sequences and fixed-duration frames.
 Frame selection is integer-only, loops, and supports horizontal mirroring. The
-scout uses two frames while chasing. The session sets the raycaster frame from
+scout uses two frames while chasing and a mirrored direction based on its last
+movement. The session sets the raycaster frame from
 simulation ticks so animation remains stable across presentation rates and pause.
