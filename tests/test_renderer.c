@@ -99,7 +99,8 @@ static void test_rectangles(void)
     check(pixel_at(1, 3) == 0 && pixel_at(6, 5) == 0,
           "rectangle does not draw outside its bounds");
 
-    renderer_clear(0);\n    renderer_draw_rect(-2, -1, 5, 4, 9);
+    renderer_clear(0);
+    renderer_draw_rect(-2, -1, 5, 4, 9);
     check(pixel_at(0, 0) == 9 && pixel_at(2, 2) == 9,
           "rectangle clips to the logical framebuffer");
     check(pixel_at(3, 3) == 0, "clipped rectangle does not overrun its bounds");
