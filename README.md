@@ -1,8 +1,10 @@
 # zdoom84
 
-This repository is a fork and porting effort based on [gh/zdoom](https://hub.darcs.net/gh/zdoom).
+A new TI-84 Plus CE game project inspired by and forked from the historical [gh/zdoom](https://hub.darcs.net/gh/zdoom) project.
 
-The original project is a small Doom-like engine written in Z80 assembly for the TI-83/83+ family. This fork targets the TI-84 Plus CE and its eZ80 processor.
+The original project is a small Doom-like engine written in Z80 assembly for the TI-83/83+ family. We are preserving its attribution and using it as a design and reference source, but we are not attempting a strict engine port.
+
+This project targets the TI-84 Plus CE and its eZ80 processor using a new CE-native architecture.
 
 ## Upstream
 
@@ -10,100 +12,143 @@ The original project is a small Doom-like engine written in Z80 assembly for the
 - Original version reviewed: zDoom 0.12 (2007-06-29)
 - Original project attribution: Guillaume Hoffmann, Lance Burns, Alexis Guinamard, and Raphael Siryani
 
-This repository is an independent, unofficial porting effort and is not affiliated with Texas Instruments or id Software.
+This repository is an independent, unofficial project and is not affiliated with Texas Instruments or id Software.
 
-## Porting goals
+## Project direction
 
-- Build for the TI-84 Plus CE/eZ80
-- Replace TI-83/83+ system, display, input, and interrupt interfaces
-- Preserve the original engine and gameplay where practical
-- Evaluate a native CE graphics path while retaining the original low-resolution renderer as a baseline
+The original TI-83/83+ engine is now reference material rather than the runtime foundation. New code will be written for the TI-84 Plus CE and will use the CEdev toolchain.
+
+The new architecture is divided into:
+
+```text
+CE platform
+    ↓
+Input / timing / framebuffer
+    ↓
+Game loop
+    ↓
+Logical 96×64 renderer
+    ↓
+World, enemies, weapons, menus, and persistence
+```
+
+This approach lets us preserve the original project's compact low-resolution design while avoiding obsolete ION, TI-83 memory maps, SPASM syntax, and hardware-specific interrupt code.
 
 ## Current status
 
 - CEdev build is working.
 - `bin/ZDOOM84.8xp` has been successfully tested on a TI-84 Plus CE.
+- LibLoad and the CE libraries are required on the calculator.
 - The CE platform layer is separated into `src/platform/ce_platform.c` and `src/platform/ce_platform.h`.
-- Graphics initialization, framebuffer presentation, keyboard input, and clean shutdown are working.
-- The bring-up now includes a non-blocking input poll, a 16 ms frame delay, and a movable test object.
+- Graphics initialization, framebuffer presentation, keyboard input, timing, and clean shutdown are working.
+- A 96×64 logical framebuffer is scaled 3× and centered on the 320×240 CE display.
+- The current test program includes a non-blocking frame loop and movable logical test object.
+- Pull requests are checked automatically with GitHub Actions.
 
-## Porting timeline
+## Development workflow
 
-### 1. Establish the CE toolchain
+`main` is the stable integration branch.
 
-- Choose native CE assembly or a C/assembly hybrid.
-- Replace the old SPASM build with a reproducible CE build.
-- Produce a minimal runnable CE program.
+All new features, fixes, experiments, and refactors must be developed on a separate branch before reaching `main`.
 
-### 2. Create a platform abstraction
+Recommended branch names:
 
-Replace the TI-83/83+ system layer with CE-specific modules for:
+- `feature/<short-name>`
+- `fix/<short-name>`
+- `docs/<short-name>`
+- `refactor/<short-name>`
 
-- Program entry and exit
-- Memory allocation
-- Keyboard input
-- Framebuffer access
-- Timing
-- Interrupts
-- Save storage
-
-### 3. Boot test
-
-Before porting the game, display a test screen and verify:
-
-- The program starts and exits cleanly.
-- Keyboard input works.
-- Screen-buffer writes work.
-- Timing is stable.
-- The calculator does not reset or corrupt the operating system.
-
-### 4. Port the renderer
-
-- First render the existing 96×64 monochrome image.
-- Connect the existing wall, sprite, weapon, and HUD routines.
-- Consider scaling or 320×240 color output only after the baseline renderer works.
-
-### 5. Port the game loop
-
-- Replace the old interrupt-driven timing model.
-- Initially use a controlled main loop with a frame counter.
-- Reintroduce interrupts only if they provide a clear benefit.
-
-### 6. Port menus and persistence
-
-- Adapt menu coordinates and text rendering.
-- Implement CE-compatible save behavior.
-- Verify suspend, continue, game-over, and level transitions.
-
-### 7. Optimize and enhance
-
-- Profile ray casting and sprite drawing.
-- Increase resolution or color depth.
-- Add CE-specific controls and optional visual effects.
-
-## CE bring-up project
-
-The `makefile` and `src/` directory contain an independent first executable for the TI-84 Plus CE. This bring-up program is intentionally separate from the original engine and is used to verify the CEdev build, graphics initialization, framebuffer access, keyboard input, timing, and clean return to the TI-OS.
-
-Build it with the current CEdev toolchain:
+Workflow:
 
 ```sh
-make
+git switch main
+git pull
+git switch -c feature/my-change
+# make and test changes
+git push -u origin feature/my-change
+# open a pull request into main
 ```
 
-The resulting program should be placed in `bin/ZDOOM84.8xp`.
+Do not push unfinished feature work directly to `main`. A pull request should build successfully and pass the GitHub Actions checks before it is merged.
 
-Once this baseline builds and runs, the CE platform layer can be expanded and the original engine can be migrated incrementally.
+## Roadmap
 
-## File triage
+### Phase 1: CE foundation
 
-The first original-engine files requiring substantial changes are:
+- Maintain the CEdev build and pull-request validation.
+- Keep the working CE platform abstraction.
+- Provide keyboard polling, frame timing, framebuffer access, and clean shutdown.
+- Keep the 96×64 logical framebuffer as the initial rendering target.
 
-1. `build`
-2. `system.inc`
-3. `doom.z80`
-4. `intrrpt.z80`
-5. Hardware-dependent portions of `routines.z80`
-6. `display.z80`
+### Phase 2: Renderer core
 
-The game logic should remain largely intact until the CE platform layer and a basic framebuffer are working.
+- Create a standalone renderer module.
+- Implement logical pixels, columns, vertical spans, lines, and rectangles.
+- Port the original wall-rendering concepts into new CE-native code.
+- Add a simple first-person test scene.
+- Measure frame time on real hardware.
+
+### Phase 3: World and map system
+
+- Define a compact 2D tile/map format.
+- Port the useful level-compression ideas from the original project.
+- Add collision and player movement.
+- Add a map/debug view for development.
+
+### Phase 4: Raycaster and game loop
+
+- Implement fixed-point player coordinates and angles.
+- Implement a column-based raycaster.
+- Render wall heights into the 96×64 logical buffer.
+- Add deterministic frame timing.
+- Add profiling counters and a debug mode.
+
+### Phase 5: Sprites and gameplay objects
+
+- Convert the original sprite-generation workflow where useful.
+- Create a CE-friendly sprite format.
+- Add billboarded enemies and pickups.
+- Add depth ordering and clipping.
+- Add weapons and projectiles.
+
+### Phase 6: Gameplay systems
+
+- Add enemy state machines and damage handling.
+- Add health, ammunition, weapons, and level transitions.
+- Add menus and configuration.
+- Add save/load support using CE-compatible storage.
+
+### Phase 7: Content and polish
+
+- Add original maps, sprites, sounds, and interface assets.
+- Improve color use while preserving the low-resolution design.
+- Add optional 320×240 presentation modes if performance allows.
+- Tune controls, difficulty, and frame pacing.
+
+### Phase 8: Release
+
+- Test on real TI-84 Plus CE hardware and CEmu.
+- Verify clean exit and OS stability.
+- Document required LibLoad and CE library versions.
+- Produce a reproducible release build.
+
+## Original source disposition
+
+The original source remains useful as reference material:
+
+- `rays.z80`: raycasting concepts and lookup-table ideas
+- `display.z80`: wall and sprite rendering concepts
+- `ai.z80`: enemy behavior ideas
+- `lvl.z80` and `newlvl.z80`: map and level-loading concepts
+- `menu.z80`: menu behavior and layout ideas
+- `compress.py` and `sprites.py`: asset-pipeline starting points
+
+The following are not part of the new runtime architecture:
+
+- `system.inc`
+- `intrrpt.z80`
+- `doom.z80`
+- Old ION/TI-83 memory definitions
+- The legacy SPASM build script
+
+Original Doom artwork or other third-party assets may have separate rights from the source code. New or replacement assets should be original or appropriately licensed.

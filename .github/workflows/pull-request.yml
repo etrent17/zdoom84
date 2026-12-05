@@ -1,0 +1,47 @@
+name: Pull request validation
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build CE project
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install CEdev
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          api_url="https://api.github.com/repos/CE-Programming/toolchain/releases/latest"
+          download_url="$(curl --fail --silent --show-error --location "$api_url" |
+            jq -r '.assets[] | select(.name == "CEdev-Linux.tar.gz") | .browser_download_url')"
+
+          test -n "$download_url"
+          mkdir -p "$RUNNER_TEMP/cedev"
+          curl --fail --silent --show-error --location "$download_url" |
+            tar -xz -C "$RUNNER_TEMP/cedev"
+
+          config_path="$(find "$RUNNER_TEMP/cedev" -type f -name cedev-config -print -quit)"
+          test -n "$config_path"
+          echo "$(dirname "$config_path")" >> "$GITHUB_PATH"
+
+      - name: Check CEdev
+        run: cedev-config --version
+
+      - name: Build
+        run: |
+          make clean
+          make
+
+      - name: Verify output
+        run: test -s bin/ZDOOM84.8xp
