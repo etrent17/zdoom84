@@ -45,7 +45,7 @@ int main(void)
 
         ce_platform_clear(255);
         renderer_draw_test_scene(camera_offset);
-        ce_platform_logical_present();
+        ce_platform_present_logical(renderer_framebuffer());
 
         delay(16);
     }

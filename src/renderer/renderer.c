@@ -2,6 +2,11 @@
 
 #include "platform/ce_platform.h"
 
+#include <string.h>
+
+static uint8_t logical_buffer[
+    ZDOOM84_LOGICAL_WIDTH * ZDOOM84_LOGICAL_HEIGHT];
+
 static int clamp_int(int value, int minimum, int maximum)
 {
     if (value < minimum)
@@ -20,20 +25,30 @@ static int absolute_int(int value)
     return value < 0 ? -value : value;
 }
 
+const uint8_t *renderer_framebuffer(void)
+{
+    return logical_buffer;
+}
+
 void renderer_clear(uint8_t color)
 {
-    ce_platform_logical_clear(color);
+    memset(logical_buffer, color, sizeof(logical_buffer));
 }
 
 void renderer_draw_pixel(int x, int y, uint8_t color)
 {
-    ce_platform_logical_set_pixel(x, y, color);
+    if (x >= 0 && x < ZDOOM84_LOGICAL_WIDTH &&
+        y >= 0 && y < ZDOOM84_LOGICAL_HEIGHT)
+    {
+        logical_buffer[y * ZDOOM84_LOGICAL_WIDTH + x] = color;
+    }
 }
 
 void renderer_draw_hspan(int x0, int x1, int y, uint8_t color)
 {
     int left;
     int right;
+    int x;
 
     if (y < 0 || y >= ZDOOM84_LOGICAL_HEIGHT)
     {
@@ -51,13 +66,17 @@ void renderer_draw_hspan(int x0, int x1, int y, uint8_t color)
     left = clamp_int(left, 0, ZDOOM84_LOGICAL_WIDTH - 1);
     right = clamp_int(right, 0, ZDOOM84_LOGICAL_WIDTH - 1);
 
-    ce_platform_logical_fill_rect(left, y, right - left + 1, 1, color);
+    for (x = left; x <= right; ++x)
+    {
+        logical_buffer[y * ZDOOM84_LOGICAL_WIDTH + x] = color;
+    }
 }
 
 void renderer_draw_vspan(int x, int y0, int y1, uint8_t color)
 {
     int top;
     int bottom;
+    int y;
 
     if (x < 0 || x >= ZDOOM84_LOGICAL_WIDTH)
     {
@@ -75,13 +94,17 @@ void renderer_draw_vspan(int x, int y0, int y1, uint8_t color)
     top = clamp_int(top, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
     bottom = clamp_int(bottom, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
 
-    ce_platform_logical_fill_rect(x, top, 1, bottom - top + 1, color);
+    for (y = top; y <= bottom; ++y)
+    {
+        logical_buffer[y * ZDOOM84_LOGICAL_WIDTH + x] = color;
+    }
 }
 
 void renderer_draw_rect(int x, int y, int width, int height, uint8_t color)
 {
     int right;
     int bottom;
+    int row;
 
     if (width <= 0 || height <= 0)
     {
@@ -102,7 +125,10 @@ void renderer_draw_rect(int x, int y, int width, int height, uint8_t color)
     right = clamp_int(right, 0, ZDOOM84_LOGICAL_WIDTH - 1);
     bottom = clamp_int(bottom, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
 
-    ce_platform_logical_fill_rect(x, y, right - x + 1, bottom - y + 1, color);
+    for (row = y; row <= bottom; ++row)
+    {
+        renderer_draw_hspan(x, right, row, color);
+    }
 }
 
 void renderer_draw_line(int x0, int y0, int x1, int y1, uint8_t color)
