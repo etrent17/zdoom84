@@ -29,23 +29,23 @@ int main(void)
     {
         key = ce_platform_poll_key();
 
-        if (key == skClear)
+        if (key == sk_Clear)
         {
             break;
         }
-        if (key == skLeft)
+        if (key == sk_Left)
         {
             player_x -= 4;
         }
-        else if (key == skRight)
+        else if (key == sk_Right)
         {
             player_x += 4;
         }
-        else if (key == skUp)
+        else if (key == sk_Up)
         {
             player_y -= 4;
         }
-        else if (key == skDown)
+        else if (key == sk_Down)
         {
             player_y += 4;
         }
