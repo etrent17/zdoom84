@@ -9,10 +9,19 @@ trap 'rm -rf "$tmp"' EXIT
 
 strict="-std=c99 -Wall -Wextra -Werror -pedantic"
 src="$root/src/renderer/renderer.c"
+world_src="$root/src/world/map.c $root/src/world/collision.c"
 
 echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
 "$tmp/basic"
+
+echo "== map tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map"
+"$tmp/map"
+
+echo "== collision tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision"
+"$tmp/collision"
 
 echo "== exhaustive renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer_exhaustive.c" "$src" -o "$tmp/exhaustive"
@@ -29,6 +38,12 @@ if [ "${1:-}" != "--no-sanitizers" ]; then
     cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
         -I"$root/src" "$root/tests/test_renderer_exhaustive.c" "$src" -o "$tmp/exhaustive-san"
     "$tmp/exhaustive-san"
+    cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+        -I"$root/src" "$root/tests/test_map.c" "$root/src/world/map.c" -o "$tmp/map-san"
+    "$tmp/map-san"
+    cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+        -I"$root/src" "$root/tests/test_collision.c" $world_src -o "$tmp/collision-san"
+    "$tmp/collision-san"
 fi
 
 echo "all host tests passed"
