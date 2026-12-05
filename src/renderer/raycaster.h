@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "platform/ce_platform.h"
 #include "world/collision.h"
 
 struct object_world;
@@ -10,6 +11,13 @@ struct object_world;
 #define RAYCASTER_FULL_TURN 65536u
 #define RAYCASTER_FOV (RAYCASTER_FULL_TURN / 4u)
 #define RAYCASTER_FRAME_MS 16u
+/* Override with -DZDOOM84_RAYCASTER_COLUMNS=48 or 64 for low-detail mode. */
+#ifndef ZDOOM84_RAYCASTER_COLUMNS
+#define ZDOOM84_RAYCASTER_COLUMNS ZDOOM84_LOGICAL_WIDTH
+#endif
+#if ZDOOM84_RAYCASTER_COLUMNS < 1 || ZDOOM84_RAYCASTER_COLUMNS > ZDOOM84_LOGICAL_WIDTH
+#error "ZDOOM84_RAYCASTER_COLUMNS must be between 1 and logical width"
+#endif
 
 typedef struct
 {

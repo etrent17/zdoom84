@@ -204,10 +204,10 @@ void session_tick(game_session *s, uint8_t keys)
     if (s->shot_effect) --s->shot_effect;
     if (s->hit_effect) --s->hit_effect;
     if (s->notice_ticks && !--s->notice_ticks) s->notice = 0;
-    if (keys & SESSION_KEY(SESSION_LEFT)) raycaster_turn_player(&s->player, -2048);
-    if (keys & SESSION_KEY(SESSION_RIGHT)) raycaster_turn_player(&s->player, 2048);
-    if (keys & SESSION_KEY(SESSION_UP)) raycaster_move_player(&s->player, COLLISION_UNITS_PER_TILE / 8);
-    if (keys & SESSION_KEY(SESSION_DOWN)) raycaster_move_player(&s->player, -COLLISION_UNITS_PER_TILE / 8);
+    if (keys & SESSION_KEY(SESSION_LEFT)) raycaster_turn_player(&s->player, -SESSION_TURN_STEP);
+    if (keys & SESSION_KEY(SESSION_RIGHT)) raycaster_turn_player(&s->player, SESSION_TURN_STEP);
+    if (keys & SESSION_KEY(SESSION_UP)) raycaster_move_player(&s->player, SESSION_MOVE_STEP);
+    if (keys & SESSION_KEY(SESSION_DOWN)) raycaster_move_player(&s->player, -SESSION_MOVE_STEP);
     gameplay_tick(&s->game);
     if (keys & SESSION_KEY(SESSION_FIRE)) fire(s);
     check_tile(s);

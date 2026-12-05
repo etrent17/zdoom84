@@ -45,8 +45,13 @@ void zdoom84_step_world(game_object_t *enemies,
 #include "platform/ce_platform.h"
 #include "platform/settings_ce.h"
 #include "renderer/renderer.h"
+#include "renderer/ui.h"
 #include <keypadc.h>
 #include <time.h>
+
+#ifndef ZDOOM84_DEBUG_FRAME_TIME
+#define ZDOOM84_DEBUG_FRAME_TIME 0
+#endif
 
 static uint16_t read_keys(void) {
     uint16_t keys = 0;
@@ -68,6 +73,11 @@ int main(void) {
     static game_session session;
     game_pacing pacing;
     const uint32_t quantum = (uint32_t)(((uint64_t)CLOCKS_PER_SEC * SESSION_TICK_MS) / 1000u);
+#if ZDOOM84_DEBUG_FRAME_TIME
+    uint32_t debug_frame_start;
+    uint32_t debug_frame_ms = 0;
+    unsigned debug_ticks = 0;
+#endif
     session_init(&session);
     ce_settings_load(&session.settings);
     ce_platform_begin();
@@ -75,12 +85,19 @@ int main(void) {
     session_render(&session);
     ce_platform_present_logical(renderer_framebuffer());
     while (session.running) {
+#if ZDOOM84_DEBUG_FRAME_TIME
+        debug_frame_start = (uint32_t)clock();
+#endif
         uint32_t now = (uint32_t)clock();
-        uint16_t keys = read_keys();
+        /* Poll input once per host-loop iteration, even when no game tick is due. */
+        uint16_t latest_keys = read_keys();
         unsigned steps = 0;
         pacing_update(&pacing, now);
-        while (steps < 4 && session.running && pacing_take_tick(&pacing)) {
-            session_tick(&session, settings_translate_keys(keys, session.settings.controls, session.game.menu != MENU_NONE));
+        while (steps < 4 && session.running) {
+            if (!pacing_take_tick(&pacing)) break;
+            session_tick(&session, settings_translate_keys(latest_keys,
+                                                           session.settings.controls,
+                                                           session.game.menu != MENU_NONE));
             ++steps;
         }
         if (session.settings_dirty && session.game.menu != MENU_OPTIONS) {
@@ -89,7 +106,15 @@ int main(void) {
         }
         if (!steps || !session.running) continue;
         session_render(&session);
+#if ZDOOM84_DEBUG_FRAME_TIME
+        ui_draw_debug_metrics(debug_frame_ms, debug_ticks);
+#endif
         ce_platform_present_logical(renderer_framebuffer());
+#if ZDOOM84_DEBUG_FRAME_TIME
+        debug_frame_ms = (uint32_t)(((uint64_t)((uint32_t)clock() - debug_frame_start) * 1000u) /
+                                    (uint32_t)CLOCKS_PER_SEC);
+        debug_ticks = steps;
+#endif
     }
     ce_platform_end();
     return 0;

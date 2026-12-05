@@ -9,6 +9,7 @@
     <completed>Asset layout, asset manifest, asset validator, PPM/WAV conversion helpers, and pipeline documentation.</completed>
     <completed>Original Training Grounds and Crossfire Annex maps with metadata, spawns, exits, enemies, pickups, compiler validation, terminal preview, and content CI.</completed>
     <completed>Runtime level definitions, active-map loading, and gameplay-level selection bridge.</completed>
+    <completed>Performance-pass groundwork: 2x presentation is the default, 3x remains selectable, raycaster columns are configurable at 96/64/48, and a debug frame-time overlay is available.</completed>
     <constraint>The game must preserve a 96x64 logical framebuffer, avoid heap allocation, and keep generated assets reproducible from committed sources.</constraint>
   </current-state>
 
@@ -74,6 +75,7 @@
     <check>All content-validation, asset-validation, existing host tests, memory checks, and CEdev build pass in CI.</check>
     <check>Normal gameplay completes both original maps without debug-only input.</check>
     <check>96x64 mode remains the safe default and retains acceptable hardware pacing.</check>
+    <check>PR notes include observed debug-overlay frame time and control feel on CEmu or TI-84 Plus CE; host benchmark numbers are labeled host-only.</check>
     <check>All committed content has original or compatible-license provenance.</check>
   </completion-gate>
 </handoff>
