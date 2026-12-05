@@ -4,6 +4,9 @@
 #include "assets/generated/projectile.h"
 #include "assets/generated/weapon.h"
 #include "assets/generated/impact.h"
+#include "assets/generated/scout_walk.h"
+#include "assets/generated/interface_title.h"
+#include "assets/generated/interface_hud.h"
 
 #define BITMAP(name) { name##_WIDTH, name##_HEIGHT, name##_PALETTE_SIZE, \
     name##_pixels, name##_palette, sizeof(name##_pixels) }
@@ -11,10 +14,24 @@ static const sprite_bitmap bitmaps[SPRITE_COUNT] = {
     BITMAP(scout_idle), BITMAP(medkit), BITMAP(projectile),
     BITMAP(weapon), BITMAP(impact)
 };
+static const sprite_bitmap walk = BITMAP(scout_walk);
+static const sprite_bitmap interface_title_bitmap = BITMAP(interface_title);
+static const sprite_bitmap interface_hud_bitmap = BITMAP(interface_hud);
+const sprite_bitmap *sprites_interface_title(void) { return &interface_title_bitmap; }
+const sprite_bitmap *sprites_interface_hud(void) { return &interface_hud_bitmap; }
 #define FRAME(n) { &bitmaps[n], 1, 0 }
 static const sprite_frame frames[SPRITE_COUNT] = {
     FRAME(SPRITE_ENEMY), FRAME(SPRITE_PICKUP), FRAME(SPRITE_PROJECTILE),
     FRAME(SPRITE_WEAPON), FRAME(SPRITE_IMPACT)
+};
+static const sprite_frame enemy_walk_frames[] = {
+    {&bitmaps[SPRITE_ENEMY], 8, 0}, {&walk, 8, 0}
+};
+static const sprite_frame enemy_walk_mirrored[] = {
+    {&bitmaps[SPRITE_ENEMY], 8, 1}, {&walk, 8, 1}
+};
+static const sprite_sequence enemy_directions[] = {
+    {enemy_walk_frames, 2}, {enemy_walk_mirrored, 2}
 };
 #define SEQUENCE(n) { &frames[n], 1 }
 static const sprite_sequence sequences[SPRITE_COUNT] = {
@@ -23,7 +40,7 @@ static const sprite_sequence sequences[SPRITE_COUNT] = {
 };
 #define ANIMATION(n) { &sequences[n], 1 }
 static const sprite_animation animations[SPRITE_COUNT] = {
-    ANIMATION(SPRITE_ENEMY), ANIMATION(SPRITE_PICKUP), ANIMATION(SPRITE_PROJECTILE),
+    {enemy_directions, 2}, ANIMATION(SPRITE_PICKUP), ANIMATION(SPRITE_PROJECTILE),
     ANIMATION(SPRITE_WEAPON), ANIMATION(SPRITE_IMPACT)
 };
 

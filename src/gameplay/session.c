@@ -1,6 +1,8 @@
 #include "session.h"
 #include "level_selection.h"
 #include "renderer/ui.h"
+#include "renderer/renderer.h"
+#include "renderer/sprites.h"
 #include "world/levels.h"
 #include <string.h>
 
@@ -16,6 +18,7 @@ static void start_level(game_session *s, uint8_t level_id)
     s->player.angle = 0;
     s->game.enemy_count = 0;
     s->pickups_taken = 0;
+    s->shot_effect = s->hit_effect = s->notice = s->notice_ticks = 0;
     for (i = 0; i < level->object_count; ++i) {
         const level_object_spawn_t *o = &level->objects[i];
         if (o->type == LEVEL_OBJECT_ENEMY && s->game.enemy_count < GAMEPLAY_MAX_ENEMIES) {
@@ -80,8 +83,10 @@ static void check_tile(game_session *s)
         if (o->x != x || o->y != y || (s->pickups_taken & (1u << i))) continue;
         if (o->type == LEVEL_OBJECT_HEALTH && s->game.player.health < s->game.player.max_health) {
             gameplay_heal_player(&s->game, o->amount); s->pickups_taken |= (uint8_t)(1u << i);
+            s->notice = 1; s->notice_ticks = 90;
         } else if (o->type == LEVEL_OBJECT_AMMO && gameplay_add_ammo(&s->game, 0, o->amount)) {
             s->pickups_taken |= (uint8_t)(1u << i);
+            s->notice = 2; s->notice_ticks = 90;
         }
     }
     if (x == level->exit_x && y == level->exit_y) {
@@ -109,7 +114,10 @@ static void fire(game_session *s)
             depth < best && side <= (int64_t)e->radius * COLLISION_UNITS_PER_TILE &&
             objects_has_line_of_sight(&level->map, px, py, e->x, e->y)) { best = depth; target = (int)i; }
     }
-    gameplay_fire_weapon(&s->game, target);
+    if (gameplay_fire_weapon(&s->game, target)) {
+        s->shot_effect = 4;
+        s->hit_effect = target >= 0 ? 4 : 0;
+    }
 }
 static void menu_input(game_session *s, session_input input)
 {
@@ -173,6 +181,9 @@ void session_tick(game_session *s, uint8_t keys)
     }
     s->menu_repeat = 0;
     if (pressed & SESSION_KEY(SESSION_BACK)) { gameplay_open_menu(&s->game, MENU_PAUSE); return; }
+    if (s->shot_effect) --s->shot_effect;
+    if (s->hit_effect) --s->hit_effect;
+    if (s->notice_ticks && !--s->notice_ticks) s->notice = 0;
     if (keys & SESSION_KEY(SESSION_LEFT)) raycaster_turn_player(&s->player, -2048);
     if (keys & SESSION_KEY(SESSION_RIGHT)) raycaster_turn_player(&s->player, 2048);
     if (keys & SESSION_KEY(SESSION_UP)) raycaster_move_player(&s->player, COLLISION_UNITS_PER_TILE / 8);
@@ -191,6 +202,15 @@ void session_tick(game_session *s, uint8_t keys)
         if (attack.triggered) gameplay_damage_player(&s->game, 10);
     }
 }
+static void overlay_bitmap(const sprite_bitmap *bitmap, int x, int y, int scale, uint8_t color)
+{
+    int bx, by, sx, sy;
+    if (!bitmap) return;
+    for (by = 0; by < bitmap->height; ++by) for (bx = 0; bx < bitmap->width; ++bx)
+        if (sprites_pixel(bitmap, bx, by))
+            for (sy = 0; sy < scale; ++sy) for (sx = 0; sx < scale; ++sx)
+                renderer_draw_pixel(x + bx * scale + sx, y + by * scale + sy, color);
+}
 void session_render(game_session *s)
 {
     const level_definition_t *level;
@@ -205,6 +225,18 @@ void session_render(game_session *s)
         ui_draw_attract();
         return;
     }
+    /* World animation follows simulation time, not presentation frequency. */
+    s->stats.frame = s->game.tick;
     raycaster_render(&camera, &s->visible, &s->stats);
-    ui_draw_gameplay(&s->game, level ? level->name : 0, 0);
+    if (s->game.menu == MENU_NONE) {
+        overlay_bitmap(sprites_get(SPRITE_WEAPON), 40, s->shot_effect ? 36 : 40, 2, 16);
+        if (s->shot_effect) renderer_draw_rect(47, 37, 3, 3, 96);
+        renderer_draw_pixel(48, 29, 0); renderer_draw_pixel(48, 33, 0);
+        renderer_draw_pixel(46, 31, 0); renderer_draw_pixel(50, 31, 0);
+        if (s->hit_effect) overlay_bitmap(sprites_get(SPRITE_IMPACT), 44, 27, 1, 96);
+    }
+    ui_draw_gameplay(&s->game, level ? level->name : 0,
+                     s->notice == 1 ? "HEALTH" : s->notice == 2 ? "AMMO" : 0);
+    if (s->game.menu == MENU_NONE) overlay_bitmap(sprites_interface_hud(), 89, 1, 1, 16);
+    if (s->game.menu == MENU_TITLE) overlay_bitmap(sprites_interface_title(), 18, 9, 1, 255);
 }

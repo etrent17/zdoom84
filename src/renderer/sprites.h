@@ -42,6 +42,8 @@ const sprite_animation *sprites_get_animation(sprite_id id);
 const sprite_frame *sprites_select_frame(const sprite_animation *animation,
                                          uint32_t tick, uint8_t direction);
 const sprite_bitmap *sprites_get(sprite_id id);
+const sprite_bitmap *sprites_interface_title(void);
+const sprite_bitmap *sprites_interface_hud(void);
 int sprites_pixel(const sprite_bitmap *sprite, int x, int y);
 int sprites_frame_pixel(const sprite_frame *frame, int x, int y);
 

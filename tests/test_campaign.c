@@ -101,9 +101,9 @@ int main(void) {
     CHECK(s.game.enemies[0].state == ENEMY_STATE_DEAD || s.game.enemies[0].state == ENEMY_STATE_REMOVED);
     CHECK(s.game.player.ammo[0] < 50);
     CHECK(travel(&s, 8, 7));
-    CHECK((s.pickups_taken & (1u << 2)) != 0);
+    CHECK((s.pickups_taken & (1u << 2)) != 0 && s.notice == 2 && s.notice_ticks);
     CHECK(travel(&s, 10, 5));
-    CHECK((s.pickups_taken & (1u << 1)) != 0 && s.game.player.health == 100);
+    CHECK((s.pickups_taken & (1u << 1)) != 0 && s.game.player.health == 100 && s.notice == 1 && s.notice_ticks);
     CHECK(travel(&s, 14, 14));
     CHECK(s.game.menu == MENU_LEVEL_COMPLETE && s.game.level_id == 0);
     press(&s, KEY(SELECT));

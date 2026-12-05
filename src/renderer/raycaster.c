@@ -148,8 +148,7 @@ static void draw_objects(const raycaster_player *player,
         int size;
         int center_x;
         int top;
-        int x;
-        int y;
+        int x, y, x_start, x_end, y_start, y_end;
 
         if (depth <= FIXED_ONE / 8)
         {
@@ -161,7 +160,8 @@ static void draw_objects(const raycaster_player *player,
         }
         frame = sprites_select_frame(
             sprites_get_animation((sprite_id)(object->type - OBJECT_ENEMY)),
-            frame_tick, 0);
+            object->type == OBJECT_ENEMY && object->state != ENEMY_STATE_CHASING ? 0 : frame_tick,
+            object->type == OBJECT_ENEMY && ((int64_t)object->vx * dy - (int64_t)object->vy * dx) < 0 ? 1 : 0);
         sprite = frame ? frame->bitmap : 0;
         if (sprite == 0)
         {
@@ -171,24 +171,30 @@ static void draw_objects(const raycaster_player *player,
         center_x = ZDOOM84_LOGICAL_WIDTH / 2 +
                    (int)(((int64_t)lateral * ZDOOM84_LOGICAL_WIDTH) / depth);
         top = (ZDOOM84_LOGICAL_HEIGHT - size) / 2;
-        for (y = 0; y < size; ++y)
+        x_start = center_x - size / 2;
+        x_end = x_start + size;
+        y_start = top;
+        y_end = top + size;
+        if (x_start < 0) x_start = 0;
+        if (x_end > ZDOOM84_LOGICAL_WIDTH) x_end = ZDOOM84_LOGICAL_WIDTH;
+        if (y_start < 0) y_start = 0;
+        if (y_end > ZDOOM84_LOGICAL_HEIGHT) y_end = ZDOOM84_LOGICAL_HEIGHT;
+        for (y = y_start; y < y_end; ++y)
         {
-            int screen_y = top + y;
-            int sprite_y = (y * sprite->height) / size;
-            for (x = 0; x < size; ++x)
+            int sprite_y = ((y - top) * sprite->height) / size;
+            for (x = x_start; x < x_end; ++x)
             {
-                int screen_x = center_x - size / 2 + x;
-                int sprite_x = (x * sprite->width) / size;
+                int sprite_x = ((x - (center_x - size / 2)) * sprite->width) / size;
                 uint16_t depth_byte = depth > 16776960 ? 65535u :
                     (uint16_t)(depth >> 8);
                 if (sprites_frame_pixel(frame, sprite_x, sprite_y) &&
-                    screen_x >= 0 && screen_x < ZDOOM84_LOGICAL_WIDTH &&
-                    screen_y >= 0 && screen_y < ZDOOM84_LOGICAL_HEIGHT &&
-                    depth_byte < wall_depth[screen_x])
+                    depth_byte < wall_depth[x])
                 {
-                    renderer_draw_pixel(screen_x, screen_y,
+                    renderer_draw_pixel(x, y,
                         object->type == OBJECT_PICKUP ? 64 :
-                        object->type == OBJECT_PROJECTILE ? 96 : 16);
+                        object->type == OBJECT_PROJECTILE ? 96 :
+                        object->state == ENEMY_STATE_HURT ? 96 :
+                        object->state == ENEMY_STATE_DEAD ? 32 : 16);
                 }
             }
         }
@@ -306,9 +312,10 @@ void raycaster_render(const raycaster_player *player,
 
         ++local.wall_hits;
         distance = side == 0 ? side_x - delta_x : side_y - delta_y;
+        /* Project ray distance onto the view direction for either wall side. */
         perpendicular = (int32_t)(((int64_t)distance *
-                                   (side == 0 ? forward_x : forward_y)) /
-                                  FIXED_ONE);
+                    (((int64_t)ray_x * forward_x + (int64_t)ray_y * forward_y) / FIXED_ONE)) /
+                    FIXED_ONE);
         if (perpendicular < FIXED_ONE / 16)
         {
             perpendicular = FIXED_ONE / 16;
