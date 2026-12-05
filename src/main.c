@@ -1,28 +1,31 @@
 #include "platform/ce_platform.h"
+#include "renderer/raycaster.h"
 #include "renderer/renderer.h"
 
 #include <sys/timers.h>
 #include <ti/getcsc.h>
 
-static int clamp(int value, int minimum, int maximum)
+static void draw_debug_bar(const raycaster_stats *stats)
 {
-    if (value < minimum)
+    int width = stats->max_steps;
+
+    if (width > ZDOOM84_LOGICAL_WIDTH)
     {
-        return minimum;
+        width = ZDOOM84_LOGICAL_WIDTH;
     }
-    if (value > maximum)
-    {
-        return maximum;
-    }
-    return value;
+    renderer_draw_rect(0, 0, width, 1, 31);
 }
 
 int main(void)
 {
-    int camera_offset = 0;
+    raycaster_player player;
+    raycaster_stats stats;
+    int debug = 0;
     uint8_t key;
 
     ce_platform_begin();
+    raycaster_init_player(&player);
+    stats.frame = 0;
 
     for (;;)
     {
@@ -34,20 +37,33 @@ int main(void)
         }
         if (key == sk_Left)
         {
-            camera_offset -= 1;
+            raycaster_turn_player(&player, -1024);
         }
         else if (key == sk_Right)
         {
-            camera_offset += 1;
+            raycaster_turn_player(&player, 1024);
+        }
+        else if (key == sk_Up)
+        {
+            raycaster_move_player(&player, COLLISION_UNITS_PER_TILE / 12);
+        }
+        else if (key == sk_Down)
+        {
+            raycaster_move_player(&player, -COLLISION_UNITS_PER_TILE / 12);
+        }
+        else if (key == sk_Alpha)
+        {
+            debug = !debug;
         }
 
-        camera_offset = clamp(camera_offset, -24, 24);
-
-        ce_platform_clear(255);
-        renderer_draw_test_scene(camera_offset);
+        raycaster_render(&player, &stats);
+        if (debug)
+        {
+            draw_debug_bar(&stats);
+        }
         ce_platform_present_logical(renderer_framebuffer());
 
-        delay(16);
+        delay(RAYCASTER_FRAME_MS);
     }
 
     ce_platform_end();
