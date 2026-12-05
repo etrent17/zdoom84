@@ -103,7 +103,7 @@ int levels_exit_reachable(const level_definition_t *level)
     return 0;
 }
 
-int levels_validate(const level_definition_t *level)
+int levels_activate(uint8_t level_id)\n{\n    const level_definition_t *level = levels_get(level_id);\n    return level != 0 && levels_validate(level) && map_load(&level->map);\n}\n\nint levels_validate(const level_definition_t *level)
 {
     int index;
     if (level == 0 || level->name == 0 || level->author == 0 ||

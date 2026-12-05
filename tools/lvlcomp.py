@@ -1,58 +1,49 @@
-# -*- coding: utf-8 -*-
+#!/usr/bin/env python3
+"""Compile and validate zdoom84 JSON maps into CE-friendly C data."""
+import argparse, json
+from pathlib import Path
+import sys
+OBJECT_TYPES = {"enemy", "health", "ammo"}
 
-import compress
-
-a = """; 	db	0,0,0,1,6,0,0,0,1,1,0,14,0,14,0,14,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	15,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	1,0,1,1,14,0,0,0,1,1,0,0,1,1,0,0,0,6,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	1,0,1,1,1,0,1,1,1,1,0,0,1,1,0,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	14,0,1,1,1,0,1,1,1,1,0,0,1,4,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,1,0,0,0,0,2,2,1,0,0,1,15,0,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,0,0,0,0,0,0,1,0,0,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,0,0,14,14,2,0,1,0,0,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,0,0,0,0,4,4,1,0,0,1,15,15,0,0,2,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,0,0,0,0,4,4,1,0,0,1,15,15,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,0,0,0,0,0,15,1,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,1,1,1,1,1,1,1,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,15,0,0,0,15,1,1,0,2,0,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,1,1,1,0,1,1,1,15,0,4,1,1,14,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,1,1,1,1,1,0,1,1,1,0,0,0,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	14,0,0,0,0,0,0,0,0,1,0,0,0,1,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,1,1,1,1,0,1,1,1,0,1,1,1,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	2,0,0,1,1,1,1,0,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,0,0,1,0,0,0,0,0,1,0,0,14,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	4,0,0,1,0,1,1,0,0,1,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	1,0,1,1,0,1,1,0,0,1,0,0,0,0,0,0,4,15,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	1,0,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	14,0,14,1,15,0,0,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	0,12,0,1,1,1,1,0,0,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1
-; 	db	14,0,14,0,0,0,1,0,0,0,0,0,0,0,0,0,6,14,1,1,1,1,1,1,1,1,1,1,1,1"""
-
-def leveltolist(level):
-    s2=level.replace('\n',',').split(',')
-    return [ s.replace('db','').replace(';','').strip() for s in s2]
-
-def listtolevel(li):
-    howmuchinaline = 32 # how many bytes coded on a single source code line
-    count = 0
-    while count < len(li):
-        tmpstr = ' db ' + li[count]
-        count +=1
-        for i in range(howmuchinaline-1):
-            if count < len(li):
-                tmpstr = tmpstr + ',' + li[count]
-                count +=1
-        print tmpstr
-
-        
-ka=leveltolist(a)
-print len(ka)
-cka = compress.lzss_compress(ka)
-print 'lzss ka = ' + str(len(cka))
-listtolevel(cka)
-
+def fail(message): raise ValueError(message)
+def point(value, name, width, height):
+    if not isinstance(value, dict) or not isinstance(value.get("x"), int) or not isinstance(value.get("y"), int): fail(f"{name} must contain integer x and y")
+    if not (0 <= value["x"] < width and 0 <= value["y"] < height): fail(f"{name} is outside the map")
+    return value["x"], value["y"]
+def validate(data):
+    if data.get("version") != 1: fail("version must be 1")
+    width, height, rows = data.get("width"), data.get("height"), data.get("tiles")
+    if not isinstance(width, int) or not isinstance(height, int) or not (3 <= width <= 16 and 3 <= height <= 16): fail("width and height must be in 3..16")
+    if not isinstance(rows, list) or len(rows) != height or any(not isinstance(row, str) or len(row) != width for row in rows): fail("tiles must contain height rows of width characters")
+    if any(set(row) - {"#", "."} for row in rows): fail("tiles may contain only # and .")
+    if any(cell != "#" for cell in rows[0] + rows[-1]) or any(row[0] != "#" or row[-1] != "#" for row in rows): fail("maps must have a solid border")
+    spawn, exit_ = point(data.get("spawn"), "spawn", width, height), point(data.get("exit"), "exit", width, height)
+    if rows[spawn[1]][spawn[0]] != "." or rows[exit_[1]][exit_[0]] != ".": fail("spawn and exit must be on open tiles")
+    occupied = {spawn, exit_}; objects = data.get("objects", [])
+    if not isinstance(objects, list) or len(objects) > 8: fail("objects must be a list of at most 8 entries")
+    for item in objects:
+        if not isinstance(item, dict) or item.get("type") not in OBJECT_TYPES: fail("object has an invalid type")
+        pos = point(item, "object", width, height)
+        if rows[pos[1]][pos[0]] != "." or pos in occupied: fail("object must occupy a distinct open non-spawn/non-exit tile")
+        if not isinstance(item.get("amount", 1), int) or not 1 <= item.get("amount", 255): fail("object amount must be in 1..255")
+        occupied.add(pos)
+    queue, seen = [spawn], {spawn}
+    while queue:
+        x, y = queue.pop(0)
+        if (x, y) == exit_: return
+        for nx, ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+            if 0 <= nx < width and 0 <= ny < height and rows[ny][nx] == "." and (nx,ny) not in seen: seen.add((nx,ny)); queue.append((nx,ny))
+    fail("exit is unreachable from spawn")
+def emit(data, output, symbol):
+    values = [1 if cell == "#" else 0 for row in data["tiles"] for cell in row]
+    lines = ["    " + ", ".join(f"{v}u" for v in values[i:i+16]) for i in range(0,len(values),16)]
+    output.write_text("/* Generated by tools/lvlcomp.py; do not edit. */\n#include <stdint.h>\n\n" + f"const uint8_t {symbol}_tiles[] = {{\n" + ",\n".join(lines) + "\n};\n" + f"const uint8_t {symbol}_width = {data['width']}u;\nconst uint8_t {symbol}_height = {data['height']}u;\n", encoding="utf-8")
+def main():
+    p=argparse.ArgumentParser(); p.add_argument("source",type=Path); p.add_argument("--output",type=Path); p.add_argument("--symbol",default="level_data"); args=p.parse_args()
+    try:
+        data=json.loads(args.source.read_text(encoding="utf-8")); validate(data)
+        if args.output: emit(data,args.output,args.symbol)
+    except (OSError,json.JSONDecodeError,ValueError) as exc:
+        print(f"map compilation failed: {exc}",file=sys.stderr); return 1
+    print(f"validated {data['name']} ({data['width']}x{data['height']})"); return 0
+if __name__ == "__main__": raise SystemExit(main())
