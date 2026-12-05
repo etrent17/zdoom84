@@ -1,0 +1,159 @@
+#include "renderer.h"
+
+#include "platform/ce_platform.h"
+
+static int clamp_int(int value, int minimum, int maximum)
+{
+    if (value < minimum)
+    {
+        return minimum;
+    }
+    if (value > maximum)
+    {
+        return maximum;
+    }
+    return value;
+}
+
+static int absolute_int(int value)
+{
+    return value < 0 ? -value : value;
+}
+
+void renderer_clear(uint8_t color)
+{
+    ce_platform_logical_clear(color);
+}
+
+void renderer_draw_pixel(int x, int y, uint8_t color)
+{
+    ce_platform_logical_set_pixel(x, y, color);
+}
+
+void renderer_draw_hspan(int x0, int x1, int y, uint8_t color)
+{
+    int left;
+    int right;
+
+    if (y < 0 || y >= ZDOOM84_LOGICAL_HEIGHT)
+    {
+        return;
+    }
+
+    left = clamp_int(x0 < x1 ? x0 : x1, 0, ZDOOM84_LOGICAL_WIDTH - 1);
+    right = clamp_int(x0 < x1 ? x1 : x0, 0, ZDOOM84_LOGICAL_WIDTH - 1);
+
+    if (left <= right)
+    {
+        ce_platform_logical_fill_rect(left, y, right - left + 1, 1, color);
+    }
+}
+
+void renderer_draw_vspan(int x, int y0, int y1, uint8_t color)
+{
+    int top;
+    int bottom;
+
+    if (x < 0 || x >= ZDOOM84_LOGICAL_WIDTH)
+    {
+        return;
+    }
+
+    top = clamp_int(y0 < y1 ? y0 : y1, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
+    bottom = clamp_int(y0 < y1 ? y1 : y0, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
+
+    if (top <= bottom)
+    {
+        ce_platform_logical_fill_rect(x, top, 1, bottom - top + 1, color);
+    }
+}
+
+void renderer_draw_rect(int x, int y, int width, int height, uint8_t color)
+{
+    int right;
+    int bottom;
+
+    if (width <= 0 || height <= 0)
+    {
+        return;
+    }
+
+    right = x + width - 1;
+    bottom = y + height - 1;
+
+    if (right < 0 || bottom < 0 ||
+        x >= ZDOOM84_LOGICAL_WIDTH || y >= ZDOOM84_LOGICAL_HEIGHT)
+    {
+        return;
+    }
+
+    x = clamp_int(x, 0, ZDOOM84_LOGICAL_WIDTH - 1);
+    y = clamp_int(y, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
+    right = clamp_int(right, 0, ZDOOM84_LOGICAL_WIDTH - 1);
+    bottom = clamp_int(bottom, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
+
+    ce_platform_logical_fill_rect(x, y, right - x + 1, bottom - y + 1, color);
+}
+
+void renderer_draw_line(int x0, int y0, int x1, int y1, uint8_t color)
+{
+    int dx = absolute_int(x1 - x0);
+    int sx = x0 < x1 ? 1 : -1;
+    int dy = -absolute_int(y1 - y0);
+    int sy = y0 < y1 ? 1 : -1;
+    int error = dx + dy;
+
+    for (;;)
+    {
+        renderer_draw_pixel(x0, y0, color);
+
+        if (x0 == x1 && y0 == y1)
+        {
+            break;
+        }
+
+        if (2 * error >= dy)
+        {
+            error += dy;
+            x0 += sx;
+        }
+        if (2 * error <= dx)
+        {
+            error += dx;
+            y0 += sy;
+        }
+    }
+}
+
+void renderer_draw_test_scene(int camera_offset)
+{
+    int vanishing_x;
+    int x;
+
+    vanishing_x = clamp_int(48 + camera_offset, 8, 87);
+
+    renderer_clear(255);
+    renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH, 29, 255);
+    renderer_draw_rect(0, 29, ZDOOM84_LOGICAL_WIDTH, 35, 245);
+
+    renderer_draw_hspan(0, ZDOOM84_LOGICAL_WIDTH - 1, 29, 0);
+    renderer_draw_line(vanishing_x, 29, 0, 63, 0);
+    renderer_draw_line(vanishing_x, 29, 95, 63, 0);
+
+    for (x = 0; x <= 95; x += 12)
+    {
+        renderer_draw_line(vanishing_x, 29, x, 63, 0);
+    }
+
+    renderer_draw_hspan(vanishing_x - 4, vanishing_x + 4, 34, 0);
+    renderer_draw_hspan(vanishing_x - 9, vanishing_x + 9, 38, 0);
+    renderer_draw_hspan(vanishing_x - 16, vanishing_x + 16, 44, 0);
+    renderer_draw_hspan(vanishing_x - 27, vanishing_x + 27, 52, 0);
+    renderer_draw_hspan(vanishing_x - 45, vanishing_x + 45, 62, 0);
+
+    renderer_draw_vspan(8, 24, 42, 0);
+    renderer_draw_vspan(87, 24, 42, 0);
+
+    renderer_draw_hspan(vanishing_x - 2, vanishing_x + 2, 28, 0);
+    renderer_draw_vspan(vanishing_x, 26, 30, 0);
+}
