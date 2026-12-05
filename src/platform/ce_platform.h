@@ -12,15 +12,13 @@
 void ce_platform_begin(void);
 void ce_platform_end(void);
 void ce_platform_clear(uint8_t color);
-void ce_platform_draw_text(const char *text, int x, int y);
-void ce_platform_fill_rect(int x, int y, int width, int height, uint8_t color);
-void ce_platform_present(void);
 uint8_t ce_platform_poll_key(void);
 uint8_t ce_platform_wait_key(void);
 
-void ce_platform_logical_clear(uint8_t color);
-void ce_platform_logical_set_pixel(int x, int y, uint8_t color);
-void ce_platform_logical_fill_rect(int x, int y, int width, int height, uint8_t color);
-void ce_platform_logical_present(void);
+/*
+ * The platform does not own or modify the logical framebuffer.
+ * It only scales the supplied 96x64 buffer to the CE display.
+ */
+void ce_platform_present_logical(const uint8_t *logical_buffer);
 
 #endif

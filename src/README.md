@@ -2,19 +2,28 @@
 
 This directory contains the first independent TI-84 Plus CE executable for the port.
 
+## Layer ownership
+
+The renderer and CE platform have separate responsibilities:
+
+- renderer/ owns the single 96x64 8-bit logical framebuffer.
+- renderer/ owns all logical pixels, spans, rectangles, lines, and scene drawing.
+- platform/ owns CE initialization, keyboard input, and display presentation.
+- The platform receives a read-only framebuffer pointer and scales it to 320x240.
+- The platform does not allocate or modify the logical framebuffer.
+
 ## Renderer memory contract
 
 The renderer remains at the fixed 96x64 logical resolution.
 
-- The platform owns one 8-bit logical framebuffer: 96 * 64 = 6,144 bytes.
-- The CE display is only a presentation target; no 320x240 software backbuffer is allocated.
-- The renderer allocates no heap memory and owns no additional frame-sized arrays.
-- Renderer primitives use bounded local integer variables.
-- A raycaster depth buffer, when added later, must remain a 96-byte column array.
+- Renderer framebuffer: 96 * 64 = 6,144 bytes.
+- No heap allocation.
+- No additional frame-sized arrays.
+- No 320x240 software backbuffer.
+- Presentation uses bounded local variables only.
+- A future raycaster depth buffer must remain a 96-byte column array.
 
-The current renderer branch adds clipped pixels, horizontal and vertical spans, rectangles, Bresenham lines, and a perspective test scene. It deliberately does not add map storage, textures, sprites, or raycaster tables yet.
-
-The test scene is drawn into the logical buffer and then scaled 3x by the CE platform layer. Arrow keys shift the vanishing point; CLEAR exits.
+The current test scene is drawn into the renderer-owned logical buffer and then presented by the CE platform layer. Arrow keys shift the vanishing point; CLEAR exits.
 
 The build establishes:
 
@@ -23,4 +32,4 @@ The build establishes:
 - Graphics initialization and framebuffer access
 - Keyboard input
 - Clean return to the TI-OS
-- A standalone logical-resolution renderer
+- Separate renderer and platform layers
