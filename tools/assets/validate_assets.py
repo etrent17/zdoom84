@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sys
 
-KINDS = ("map", "sprite", "interface", "sound")
+KINDS = ("map", "sprite", "interface")
 IMAGE_KINDS = ("sprite", "interface")
 
 

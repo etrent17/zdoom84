@@ -12,10 +12,10 @@ uint16_t ti_GetSize(uint8_t h) { return h ? (uint16_t)length : 0; }
 size_t ti_Read(void *p,size_t size,size_t count,uint8_t h) { if (!h || fail_read || size!=1 || count>length) return 0; memcpy(p,file,count); return count; }
 size_t ti_Write(const void *p,size_t size,size_t count,uint8_t h) { if (!h || fail_write || size!=1 || count>sizeof(file)) return 0; memcpy(file,p,count); length=count; return count; }
 int main(void) {
-    game_settings a,b; settings_defaults(&a); a.difficulty=DIFFICULTY_HARD; a.controls=CONTROLS_NUMBERS; a.sound_enabled=0;
+    game_settings a,b; settings_defaults(&a); a.difficulty=DIFFICULTY_HARD; a.controls=CONTROLS_NUMBERS;
     settings_defaults(&b); CHECK(!ce_settings_load(&b) && b.difficulty==DIFFICULTY_NORMAL);
     CHECK(ce_settings_save(&a)); CHECK(ce_settings_load(&b));
-    CHECK(b.difficulty==a.difficulty && b.controls==a.controls && b.sound_enabled==a.sound_enabled);
+    CHECK(b.difficulty==a.difficulty && b.controls==a.controls);
     file[4]^=1; CHECK(!ce_settings_load(&b) && b.difficulty==DIFFICULTY_HARD); file[4]^=1;
     length--; CHECK(!ce_settings_load(&b)); length++;
     fail_read=1; CHECK(!ce_settings_load(&b)); fail_read=0;

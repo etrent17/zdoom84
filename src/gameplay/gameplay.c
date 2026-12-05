@@ -23,7 +23,7 @@ static uint8_t weapon_cooldown(weapon_id weapon) { return weapon == WEAPON_MACHI
 void gameplay_config_defaults(gameplay_config *config)
 {
     if (config == 0) return;
-    config->movement_speed = 4; config->turn_speed = 4; config->difficulty = 1; config->sound_enabled = 1;
+    config->movement_speed = 4; config->turn_speed = 4; config->difficulty = 1;
 }
 
 void gameplay_load_level(gameplay_state *state, uint8_t level_id)

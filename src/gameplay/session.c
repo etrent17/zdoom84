@@ -39,7 +39,6 @@ static void new_game(game_session *s)
     gameplay_init(&s->game);
     s->active_difficulty = s->settings.difficulty;
     s->game.config.difficulty = s->active_difficulty;
-    s->game.config.sound_enabled = s->settings.sound_enabled;
     s->game.player.health = s->game.player.max_health = settings_profile(s->active_difficulty)->health;
     s->game.player.ammo[0] = settings_profile(s->active_difficulty)->ammo;
     start_level(s, 0);
@@ -52,7 +51,6 @@ void session_init(game_session *s)
     s->running = 1;
     settings_defaults(&s->settings);
     s->active_difficulty = s->settings.difficulty;
-    audio_init(&s->audio, 0, s->settings.sound_enabled);
     gameplay_init(&s->game);
     start_level(s, 0);
     gameplay_open_menu(&s->game, MENU_TITLE);
@@ -95,15 +93,12 @@ static void check_tile(game_session *s)
         if (o->type == LEVEL_OBJECT_HEALTH && s->game.player.health < s->game.player.max_health) {
             gameplay_heal_player(&s->game, ((int)o->amount * settings_profile(s->active_difficulty)->pickup_percent + 50) / 100); s->pickups_taken |= (uint8_t)(1u << i);
             s->notice = 1; s->notice_ticks = 90;
-            audio_play(&s->audio, SOUND_PICKUP);
         } else if (o->type == LEVEL_OBJECT_AMMO && gameplay_add_ammo(&s->game, 0, (uint16_t)(((int)o->amount * settings_profile(s->active_difficulty)->pickup_percent + 50) / 100))) {
             s->pickups_taken |= (uint8_t)(1u << i);
             s->notice = 2; s->notice_ticks = 90;
-            audio_play(&s->audio, SOUND_PICKUP);
         }
     }
     if (x == level->exit_x && y == level->exit_y) {
-        audio_play(&s->audio, SOUND_COMPLETE);
         gameplay_open_menu(&s->game, s->game.level_id + 1u < LEVEL_COUNT ? MENU_LEVEL_COMPLETE : MENU_CAMPAIGN_COMPLETE);
     }
 }
@@ -129,7 +124,6 @@ static void fire(game_session *s)
             objects_has_line_of_sight(&level->map, px, py, e->x, e->y)) { best = depth; target = (int)i; }
     }
     if (gameplay_fire_weapon(&s->game, target)) {
-        audio_play(&s->audio, SOUND_FIRE);
         s->shot_effect = 4;
         s->hit_effect = target >= 0 ? 4 : 0;
     }
@@ -137,18 +131,16 @@ static void fire(game_session *s)
 static void menu_input(game_session *s, session_input input)
 {
     if (s->game.menu != MENU_NONE) {
-        unsigned items = (s->game.menu == MENU_OPTIONS || s->game.menu == MENU_PAUSE) ? 4u : 3u;
-        if (input == SESSION_UP) { gameplay_move_menu_cursor(&s->game, -1, (uint8_t)items); audio_play(&s->audio, SOUND_MENU); }
-        else if (input == SESSION_DOWN) { gameplay_move_menu_cursor(&s->game, 1, (uint8_t)items); audio_play(&s->audio, SOUND_MENU); }
+        unsigned items = s->game.menu == MENU_PAUSE ? 4u : 3u;
+        if (input == SESSION_UP) { gameplay_move_menu_cursor(&s->game, -1, (uint8_t)items); }
+        else if (input == SESSION_DOWN) { gameplay_move_menu_cursor(&s->game, 1, (uint8_t)items); }
         else if (input == SESSION_BACK && s->game.menu == MENU_PAUSE) gameplay_close_menu(&s->game);
         else if (input == SESSION_BACK && s->game.menu == MENU_OPTIONS) gameplay_open_menu(&s->game, (menu_id)s->options_return);
         else if (s->game.menu == MENU_OPTIONS && (input == SESSION_SELECT || input == SESSION_LEFT || input == SESSION_RIGHT)) {
             if (s->game.menu_cursor == 0) s->settings.difficulty = (uint8_t)((s->settings.difficulty + (input == SESSION_LEFT ? 2 : 1)) % DIFFICULTY_COUNT);
             else if (s->game.menu_cursor == 1) s->settings.controls = (uint8_t)((s->settings.controls + 1) % CONTROLS_COUNT);
-            else if (s->game.menu_cursor == 2) { s->settings.sound_enabled ^= 1u; audio_set_enabled(&s->audio, s->settings.sound_enabled); }
             else { gameplay_open_menu(&s->game, (menu_id)s->options_return); return; }
             s->settings_dirty = 1;
-            audio_play(&s->audio, SOUND_MENU);
         }
         else if (input == SESSION_SELECT) {
             if (s->game.menu == MENU_TITLE) {
@@ -208,7 +200,7 @@ void session_tick(game_session *s, uint8_t keys)
         return;
     }
     s->menu_repeat = 0;
-    if (pressed & SESSION_KEY(SESSION_BACK)) { audio_stop(&s->audio); gameplay_open_menu(&s->game, MENU_PAUSE); return; }
+    if (pressed & SESSION_KEY(SESSION_BACK)) { gameplay_open_menu(&s->game, MENU_PAUSE); return; }
     if (s->shot_effect) --s->shot_effect;
     if (s->hit_effect) --s->hit_effect;
     if (s->notice_ticks && !--s->notice_ticks) s->notice = 0;
@@ -227,7 +219,7 @@ void session_tick(game_session *s, uint8_t keys)
     for (i = 0; i < s->game.enemy_count && !s->game.player.dead; ++i) {
         enemy_attack_event_t attack;
         objects_update_enemy(&s->game.enemies[i], (int)i, &level->map, px, py, &attack);
-        if (attack.triggered) { gameplay_damage_player(&s->game, settings_profile(s->active_difficulty)->enemy_damage); audio_play(&s->audio, SOUND_HURT); }
+        if (attack.triggered) { gameplay_damage_player(&s->game, settings_profile(s->active_difficulty)->enemy_damage); }
     }
 }
 static void overlay_bitmap(const sprite_bitmap *bitmap, int x, int y, int scale, int color)
@@ -272,7 +264,7 @@ void session_render(game_session *s)
     }
     ui_draw_gameplay(&s->game, level ? level->name : 0,
                      s->settings_save_failed ? "SAVE FAIL" : s->notice == 1 ? "HEALTH" : s->notice == 2 ? "AMMO" : 0);
-    if (s->game.menu == MENU_OPTIONS) ui_draw_options(&s->settings, s->game.menu_cursor, s->audio.available);
+    if (s->game.menu == MENU_OPTIONS) ui_draw_options(&s->settings, s->game.menu_cursor);
     if (s->game.menu == MENU_NONE) overlay_bitmap(sprites_interface_hud(), 89, 1, 1, COLOR_ALERT);
     if (s->game.menu == MENU_TITLE) overlay_bitmap(sprites_interface_title(), 18, 9, 1, COLOR_TEXT);
 }

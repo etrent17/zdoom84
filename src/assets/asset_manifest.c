@@ -9,12 +9,7 @@ const asset_manifest_entry_t g_asset_manifest[] = {
     {ASSET_ID_SPRITE_IMPACT, ASSET_KIND_SPRITE, 0, "impact"},
     {ASSET_ID_SPRITE_SCOUT_WALK, ASSET_KIND_SPRITE, 0, "scout_walk"},
     {ASSET_ID_INTERFACE_TITLE, ASSET_KIND_INTERFACE, 0, "title"},
-    {ASSET_ID_INTERFACE_HUD, ASSET_KIND_INTERFACE, 0, "hud"},
-    {ASSET_ID_SOUND_MENU_MOVE, ASSET_KIND_SOUND, 0, "menu_move"},
-    {ASSET_ID_SOUND_FIRE, ASSET_KIND_SOUND, 0, "fire"},
-    {ASSET_ID_SOUND_PICKUP, ASSET_KIND_SOUND, 0, "pickup"},
-    {ASSET_ID_SOUND_HURT, ASSET_KIND_SOUND, 0, "hurt"},
-    {ASSET_ID_SOUND_COMPLETE, ASSET_KIND_SOUND, 0, "complete"}
+    {ASSET_ID_INTERFACE_HUD, ASSET_KIND_INTERFACE, 0, "hud"}
 };
 
 const size_t g_asset_manifest_count =

@@ -44,35 +44,26 @@
       <task id="26">Extend scaler/renderer tests for each presentation mode, clipping, framebuffer bounds, and switching.</task>
     </workstream>
 
-    <workstream id="audio" depends-on="asset-foundation">
-      <task id="27">Inspect the available CEdev audio API and add a platform-neutral sound interface with init, playback, stop, and shutdown behavior.</task>
-      <task id="28">Reserve stable manifest IDs for weapon, impact, pickup, enemy, menu, damage, completion, and failure sounds.</task>
-      <task id="29">Add original or appropriately licensed source effects, convert them with the pipeline, and record provenance.</task>
-      <task id="30">Connect effects to weapons, enemies, damage, pickups, menus, and transitions without blocking the frame loop.</task>
-      <task id="31">Add a persisted sound-enabled configuration and a no-audio fallback that remains fully playable.</task>
-      <task id="32">Add mocks or host tests proving absent/invalid audio cannot crash gameplay or prevent shutdown.</task>
-    </workstream>
-
-    <workstream id="feel-and-timing" depends-on="palette-presentation,audio">
+    <workstream id="feel-and-timing" depends-on="palette-presentation">
       <task id="33">Centralize control constants and tune movement, turning, held-key behavior, firing, action, pause, and weapon selection.</task>
       <task id="34">Add menu-accessible control configuration with stable defaults and save/load compatibility.</task>
       <task id="35">Implement deterministic key repeat for menus and frame-rate-independent held-key behavior.</task>
       <task id="36">Define easy, normal, and hard profiles for enemy health, damage, aggression, ammunition, pickups, and starting resources.</task>
       <task id="37">Integrate difficulty selection into new-game and level initialization, including persistence.</task>
       <task id="38">Add deterministic tests for every difficulty modifier.</task>
-      <task id="39">Add debug-only rolling frame-time and subsystem profiling for simulation, raycasting, sprites, UI, audio, and presentation.</task>
+      <task id="39">Add debug-only rolling frame-time and subsystem profiling for simulation, raycasting, sprites, UI, and presentation.</task>
       <task id="40">Implement deterministic frame pacing that avoids busy waits and behaves consistently on hardware and CEmu.</task>
       <task id="41">When over budget, degrade optional visual work in a documented order without skipping simulation.</task>
       <task id="42">Add host tests for fixed-step timing, pacing calculations, presentation selection, and counter reset behavior.</task>
       <task id="43">Document target timing, hardware/CEmu measurements, memory use, and fallback criteria.</task>
     </workstream>
 
-    <workstream id="integration" depends-on="sprites-interface,palette-presentation,audio,feel-and-timing">
-      <task id="44">Integrate maps, enemies, weapons, pickups, HUD, sound, menus, difficulty, and level transitions into one start-to-finish gameplay sequence.</task>
+    <workstream id="integration" depends-on="sprites-interface,palette-presentation,feel-and-timing">
+      <task id="44">Integrate maps, enemies, weapons, pickups, HUD, menus, difficulty, and level transitions into one start-to-finish gameplay sequence.</task>
       <task id="45">Add a deterministic title-screen attract/demo mode that exits immediately on user input.</task>
       <task id="46">Add polished pause, level-complete, death, and campaign-complete screens using the UI renderer.</task>
       <task id="47">Add a deterministic end-to-end host scenario covering movement, firing, enemy damage, pickup collection, exit, and next-level loading.</task>
-      <task id="48">Update README documentation with asset pipeline, licenses, maps, controls, difficulty, presentation modes, sound behavior, and measured performance.</task>
+      <task id="48">Update README documentation with asset pipeline, licenses, maps, controls, difficulty, presentation modes, and measured performance.</task>
       <task id="49">Ensure PR CI runs asset validation, map compilation, preview generation, host tests, memory checks, and CEdev build.</task>
       <task id="50">Perform a clean-checkout integration review: build, run all host tests, inspect generated assets, test in CEmu and on hardware, verify clean exit, then open the final integration PR into main.</task>
     </workstream>

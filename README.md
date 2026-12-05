@@ -45,6 +45,10 @@ This approach lets us preserve the original project's compact low-resolution des
 - The current test program includes a non-blocking frame loop and movable logical test object.
 - Pull requests are checked automatically with GitHub Actions.
 
+## Limitations
+
+Audio is not supported. The game provides visual feedback for gameplay events.
+
 ## Development workflow
 
 `main` is the stable integration branch.
@@ -120,7 +124,7 @@ Do not push unfinished feature work directly to `main`. A pull request should bu
 
 ### Phase 7: Content and polish
 
-- Add original maps, sprites, sounds, and interface assets.
+- Add original maps, sprites, and interface assets.
 - Improve color use while preserving the low-resolution design.
 - Add optional 320×240 presentation modes if performance allows.
 - Tune controls, difficulty, and frame pacing.

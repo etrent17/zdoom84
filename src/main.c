@@ -70,7 +70,6 @@ int main(void) {
     const uint32_t quantum = (uint32_t)(((uint64_t)CLOCKS_PER_SEC * SESSION_TICK_MS) / 1000u);
     session_init(&session);
     ce_settings_load(&session.settings);
-    audio_set_enabled(&session.audio, session.settings.sound_enabled);
     ce_platform_begin();
     pacing_init(&pacing, (uint32_t)clock(), quantum);
     session_render(&session);
@@ -93,7 +92,6 @@ int main(void) {
         ce_platform_present_logical(renderer_framebuffer());
     }
     ce_platform_end();
-    audio_shutdown(&session.audio);
     return 0;
 }
 #endif
