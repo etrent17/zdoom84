@@ -23,8 +23,9 @@ This repository is an independent, unofficial porting effort and is not affiliat
 
 - CEdev build is working.
 - `bin/ZDOOM84.8xp` has been successfully tested on a TI-84 Plus CE.
-- The CE platform layer is now separated into `src/platform/ce_platform.c` and `src/platform/ce_platform.h`.
-- The current bring-up test validates graphics initialization, framebuffer presentation, keyboard input, and clean shutdown.
+- The CE platform layer is separated into `src/platform/ce_platform.c` and `src/platform/ce_platform.h`.
+- Graphics initialization, framebuffer presentation, keyboard input, and clean shutdown are working.
+- The bring-up now includes a non-blocking input poll, a 16 ms frame delay, and a movable test object.
 
 ## Porting timeline
 
@@ -82,7 +83,7 @@ Before porting the game, display a test screen and verify:
 
 ## CE bring-up project
 
-The `makefile` and `src/` directory contain an independent first executable for the TI-84 Plus CE. This bring-up program is intentionally separate from the original engine and is used to verify the CEdev build, graphics initialization, framebuffer access, keyboard input, and clean return to the TI-OS.
+The `makefile` and `src/` directory contain an independent first executable for the TI-84 Plus CE. This bring-up program is intentionally separate from the original engine and is used to verify the CEdev build, graphics initialization, framebuffer access, keyboard input, timing, and clean return to the TI-OS.
 
 Build it with the current CEdev toolchain:
 

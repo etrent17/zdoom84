@@ -26,9 +26,20 @@ void ce_platform_draw_text(const char *text, int x, int y)
     gfx_PrintStringXY(text, x, y);
 }
 
+void ce_platform_fill_rect(int x, int y, int width, int height, uint8_t color)
+{
+    gfx_SetColor(color);
+    gfx_FillRectangle(x, y, width, height);
+}
+
 void ce_platform_present(void)
 {
     gfx_SwapDraw();
+}
+
+uint8_t ce_platform_poll_key(void)
+{
+    return os_GetCSC();
 }
 
 uint8_t ce_platform_wait_key(void)
@@ -37,7 +48,7 @@ uint8_t ce_platform_wait_key(void)
 
     do
     {
-        key = os_GetCSC();
+        key = ce_platform_poll_key();
     } while (!key);
 
     return key;
