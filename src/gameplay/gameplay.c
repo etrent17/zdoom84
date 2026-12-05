@@ -83,12 +83,13 @@ bool gameplay_select_weapon(gameplay_state *state, weapon_id weapon)
 bool gameplay_fire_weapon(gameplay_state *state, int enemy_index)
 {
     weapon_id weapon; uint16_t ammo_type;
-    if (state == 0 || state->player.dead || state->player.weapon_cooldown != 0 || enemy_index < 0 || enemy_index >= state->enemy_count) return false;
+    if (state == 0 || state->player.dead || state->player.weapon_cooldown != 0 || enemy_index < -1 || enemy_index >= state->enemy_count) return false;
     weapon = (weapon_id)state->player.current_weapon; if (weapon >= WEAPON_COUNT || (state->player.owned_weapons & (uint8_t)(1u << weapon)) == 0) return false;
     ammo_type = weapon_ammo(weapon);
-    if (state->player.ammo[ammo_type] == 0 || state->enemies[enemy_index].state == ENEMY_STATE_DEAD || state->enemies[enemy_index].state == ENEMY_STATE_REMOVED) return false;
+    if (state->player.ammo[ammo_type] == 0 || (enemy_index >= 0 && (state->enemies[enemy_index].state == ENEMY_STATE_DEAD || state->enemies[enemy_index].state == ENEMY_STATE_REMOVED))) return false;
     --state->player.ammo[ammo_type]; state->player.weapon_cooldown = weapon_cooldown(weapon);
-    objects_damage_enemy(&state->enemies[enemy_index], weapon_damage(weapon), OBJECTS_DEFAULT_HURT_TICKS, OBJECTS_DEFAULT_DEAD_TICKS); return true;
+    if (enemy_index >= 0) objects_damage_enemy(&state->enemies[enemy_index], weapon_damage(weapon), OBJECTS_DEFAULT_HURT_TICKS, OBJECTS_DEFAULT_DEAD_TICKS);
+    return true;
 }
 void gameplay_tick(gameplay_state *state)
 {

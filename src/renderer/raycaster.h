@@ -29,6 +29,7 @@ typedef struct
 void raycaster_init_player(raycaster_player *player);
 void raycaster_move_player(raycaster_player *player, int32_t distance);
 void raycaster_turn_player(raycaster_player *player, int16_t turns);
+void raycaster_direction(uint16_t angle, int32_t *x, int32_t *y);
 void raycaster_render(const raycaster_player *player,
                       const struct object_world *world,
                       raycaster_stats *stats);

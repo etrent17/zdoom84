@@ -6,6 +6,8 @@
 
 typedef enum { SESSION_NONE, SESSION_UP, SESSION_DOWN, SESSION_LEFT,
     SESSION_RIGHT, SESSION_SELECT, SESSION_FIRE, SESSION_BACK } session_input;
+#define SESSION_KEY(input) ((uint8_t)(1u << ((input) - 1)))
+#define SESSION_TICK_MS 16u
 typedef struct {
     gameplay_state game;
     raycaster_player player;
@@ -13,9 +15,11 @@ typedef struct {
     object_world visible;
     uint8_t pickups_taken;
     uint8_t running;
+    uint8_t previous_keys;
+    uint8_t menu_repeat;
 } game_session;
 
 void session_init(game_session *session);
-void session_input_event(game_session *session, session_input input);
+void session_tick(game_session *session, uint8_t keys);
 void session_render(game_session *session);
 #endif

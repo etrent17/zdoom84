@@ -40,6 +40,12 @@ static int32_t cosine(uint16_t angle)
     return sine((uint16_t)(angle + 16384u));
 }
 
+void raycaster_direction(uint16_t angle, int32_t *x, int32_t *y)
+{
+    if (x) *x = cosine(angle);
+    if (y) *y = sine(angle);
+}
+
 static int32_t fixed_divide(int32_t numerator, int32_t denominator)
 {
     if (denominator == 0)
