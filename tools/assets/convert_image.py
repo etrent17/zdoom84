@@ -56,15 +56,10 @@ def main():
             return 1
         transparent = tuple(int(args.transparent[i:i + 2], 16) for i in (0, 2, 4))
 
-    palette = []
+    palette = [transparent] if transparent is not None else []
     indices = []
     for offset in range(0, len(pixels), 3):
         color = tuple(pixels[offset:offset + 3])
-        if color == transparent:
-            if not palette:
-                palette.append(color)
-            indices.append(0)
-            continue
         if color not in palette:
             palette.append(color)
         indices.append(palette.index(color))
