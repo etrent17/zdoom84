@@ -132,6 +132,11 @@ int objects_spawn_enemy(game_object_t *obj,
 
     obj->x = x;
     obj->y = y;
+    obj->active = 1;
+    obj->type = OBJECT_ENEMY;
+    obj->vx = 0;
+    obj->vy = 0;
+    obj->ttl = 0;
     obj->radius = OBJECTS_DEFAULT_ENEMY_RADIUS;
     obj->move_speed = OBJECTS_DEFAULT_CHASE_SPEED;
     obj->attack_range = OBJECTS_DEFAULT_ATTACK_RANGE;
@@ -381,6 +386,9 @@ void objects_update_enemy(game_object_t *obj,
 
     if (obj->state == ENEMY_STATE_ATTACKING) {
         if (obj->state_timer == 0) {
+            if (obj->attack_cooldown > 0) {
+                return;
+            }
             bool visible = objects_has_line_of_sight(map, obj->x, obj->y, target_x, target_y);
             objects_transition_enemy_state(
                 obj, visible ? ENEMY_STATE_CHASING : ENEMY_STATE_IDLE, 0);

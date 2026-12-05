@@ -40,6 +40,14 @@ int collision_overlaps_wall(int32_t x, int32_t y)
     return 0;
 }
 
+int collision_point_blocked(const world_map_t *map, int32_t x, int32_t y)
+{
+    /* Enemy state uses the compact 8.8 world representation. */
+    int tile_x = x >> 8;
+    int tile_y = y >> 8;
+    return map_is_solid(map, tile_x, tile_y);
+}
+
 int collision_position_valid(int32_t x, int32_t y)
 {
     int32_t tile_x;

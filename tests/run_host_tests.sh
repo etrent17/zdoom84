@@ -10,8 +10,9 @@ trap 'rm -rf "$tmp"' EXIT
 strict="-std=c99 -Wall -Wextra -Werror -pedantic"
 src="$root/src/renderer/renderer.c"
 world_src="$root/src/world/map.c $root/src/world/collision.c"
-raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $world_src"
-object_src="$root/src/world/objects.c $raycaster_src"
+raycaster_src="$root/src/renderer/renderer.c $root/src/renderer/raycaster.c $root/src/renderer/sprites.c $root/src/world/objects.c $world_src"
+object_src="$raycaster_src"
+gameplay_src="$root/src/gameplay/gameplay.c $root/src/world/objects.c $root/src/world/map.c $root/src/world/collision.c"
 
 echo "== basic renderer tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_renderer.c" "$src" -o "$tmp/basic"
@@ -34,8 +35,12 @@ cc $strict -O2 -I"$root/src" "$root/tests/test_raycaster.c" $raycaster_src -o "$
 "$tmp/raycaster"
 
 echo "== object tests"
-cc $strict -O2 -I"$root/src" "$root/tests/test_objects.c" $object_src -o "$tmp/objects"
+cc $strict -O2 -DZDOOM84_HOST_TEST -I"$root/src" "$root/tests/test_objects.c" "$root/src/main.c" $object_src -o "$tmp/objects"
 "$tmp/objects"
+
+echo "== gameplay tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_gameplay.c" $gameplay_src -o "$tmp/gameplay"
+"$tmp/gameplay"
 
 echo "== memory contract"
 sh "$root/tests/check_memory.sh"
