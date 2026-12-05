@@ -1,0 +1,589 @@
+disp_menu
+ ld   a,1 \ ld (tempdifficulty),a
+ xor a \ ld (multi_time_limit),a
+
+ ld   (sp_2),sp	; save stack pointer address
+ ld   hl,menu_main__loop
+ ld   (tempreturn),hl	; save return address
+
+ xor  a \ ld   (nmenu),a
+menu_main__loop
+ ld   a,$2f	; CPL
+ ld   (fastCopyinv),a	; invert display
+
+ call menus_default_background
+
+ ld   hl,menu_main__data \ ld   (menu_data),hl
+ call display_menu \  call interact_menu
+
+ jp   menu_main__loop
+
+disp_solo_menu
+ xor  a \ ld   (nmenu),a
+solo_menu__loop
+ call menus_default_background
+
+ ld   hl,menu_solo__data \ ld   (menu_data),hl
+ call display_menu \  call interact_menu
+
+ jp   solo_menu__loop
+
+disp_multi_menu
+ xor  a \ ld   (nmenu),a
+multi_menu__loop
+ call menus_default_background
+
+ ld   hl,menu_multi__data \ ld   (menu_data),hl
+ call display_menu \  call interact_menu
+
+ jp    multi_menu__loop
+
+solo_options
+ xor  a \ ld   (nmenu),a
+menu_solo_options__loop
+ call menus_default_background
+
+ ld     hl,menu_solo_options__data \ ld (menu_data),hl
+ call display_menu \ call interact_menu
+
+ jp   menu_solo_options__loop
+
+display_about_menu ; no loop needed
+ call menus_default_background
+
+ ld   hl,t_about_1
+ ld   de,(COL*24)+(ROW*30)
+ call fastvputs
+
+ ld   hl,t_about_2
+ ld   de,(COL*8)+(ROW*42)
+ call fastvputs
+
+ call nodifastcopy
+ jp   keyboard_pause
+
+multi_options
+ xor  a \ ld (nmenu),a
+menu_multi_options__loop
+ call menus_default_background
+
+ ld   hl,menu_multi_options__data \ ld (menu_data),hl
+ call display_menu \ call interact_menu
+
+ jp menu_multi_options__loop
+
+
+continue
+ ld	a,(savegame)
+ or	a \  ret z
+ jp	ContinueGame
+
+main_menu_quit
+ pop  hl     ;
+ ret         ; get back to the caller's caller
+
+
+
+COL = 1
+ROW = 256
+
+
+;******************************
+; menus data and jump routines
+;******************************
+
+menus_default_background
+ call clrgbuf
+ ld   a,24 \  ld   l,0
+ ld   b,20 \  ld   c,6
+ ld   ix,spritemenu
+ call largesprite
+
+ ld   hl,t_z
+ ld   de,18+(256*2)
+ call fastvputs
+
+ ld   hl,version
+ ld   de,70+(256*56)
+ jp   fastvputs
+
+menu_data .dw 0
+
+END_OF_MENU = 0
+SIMPLE_ITEM = 1
+CHOICE_ITEM = 2
+INTERVAL_ITEM = 3
+
+menu_main__data
+ .dw (COL*30)+(ROW*26)
+ .db 9 ; spacing
+ .db 4 ; number of items
+ .db SIMPLE_ITEM \ .dw solo_item_data
+ .db SIMPLE_ITEM \ .dw multi_item_data
+ .db SIMPLE_ITEM \ .dw about_item_data
+ .db SIMPLE_ITEM \ .dw quit_item_data
+ .db END_OF_MENU
+
+
+solo_item_data   .dw t_solo  , disp_solo_menu
+multi_item_data  .dw t_multi , disp_multi_menu
+about_item_data  .dw t_about , display_about_menu
+quit_item_data   .dw t_quit  , main_menu_quit
+
+
+menu_solo__data
+ .dw (COL*30)+(ROW*26)
+ .db 9
+ .db 4
+ .db SIMPLE_ITEM \ .dw continue_item_data
+ .db SIMPLE_ITEM \ .dw new_game_item_data
+ .db SIMPLE_ITEM \ .dw solo_options_item_data
+ .db SIMPLE_ITEM \ .dw solo_back_item_data
+ .db END_OF_MENU
+
+
+
+continue_item_data     .dw t_continue , continue
+new_game_item_data     .dw t_newgame  , init_solo_game
+solo_options_item_data .dw t_options  , solo_options
+solo_back_item_data    .dw t_back     , solo_menu_back
+
+
+menu_multi__data
+ .dw (COL*30)+(ROW*26)
+ .db 9
+ .db 4
+ .db SIMPLE_ITEM \ .dw solo_train_item_data
+ .db SIMPLE_ITEM \ .dw new_multi_item_data
+ .db SIMPLE_ITEM \ .dw multi_options_item_data
+ .db SIMPLE_ITEM \ .dw multi_back_item_data
+ .db END_OF_MENU
+
+solo_train_item_data    .dw t_training , init_solo_training
+new_multi_item_data     .dw t_newmulti , new_multi
+multi_options_item_data .dw t_options  , multi_options
+multi_back_item_data    .dw t_back     , multi_menu_back
+
+menu_solo_options__data
+ .dw (COL*18)+(ROW*36)
+ .db 9  ; spacing
+ .db 2  ; size of menu
+ .db CHOICE_ITEM   \ .dw difficulty_item_data
+ .db SIMPLE_ITEM   \ .dw menu_option_return_data
+ .db END_OF_MENU
+
+difficulty_item_data
+ .dw t_difficulty
+ .dw tempdifficulty
+ .db 3 ; number of elements
+ .db "easy", 0, "medium", 0, "hard", 0
+
+menu_option_return_data .dw t_back , return_code
+
+
+
+solo_menu_back
+multi_menu_back
+           ; ** not     implemented **
+new_multi  ; **     yet             **
+return_code  pop  hl \ ret
+
+
+menu_multi_options__data
+ .dw (COL*18)+(ROW*36)
+ .db 9  ; spacing
+ .db 2  ; size of menu
+ .db INTERVAL_ITEM \ .dw multi_time_item_data
+ .db SIMPLE_ITEM   \ .dw menu_option_return_data
+ .db END_OF_MENU
+
+multi_time_item_data
+ .dw t_time
+ .db 0,10
+ .dw multi_time_limit
+
+t_time .db "Time limit (min): ",0
+
+
+
+
+;***********************
+; generic menu routines
+;***********************
+
+display_menu
+; input:
+;  menu_data  ->  data to look at
+ ld   hl,(menu_data)
+ ld   e,(hl) \ inc  hl
+ ld   d,(hl) \ inc  hl
+ ld   a,(hl) \ inc  hl
+ inc  hl ; skip number of items
+display_menu_items__loop
+ push af ; spacing
+ ld   a,(hl)
+ inc  hl
+ cp   END_OF_MENU    \  jp   z,d_m_end
+ cp   SIMPLE_ITEM    \  jp   z,d_m_simpleitem
+ cp   CHOICE_ITEM    \  jp   z,d_m_choiceitem
+ cp   INTERVAL_ITEM  \  jp   z,d_m_intervalitem
+ jp   error_dead_end
+
+d_m_l_reprise
+ pop  af ; spacing
+ push hl ; data pointer
+ ld   h,a    \  ld   l,0
+ add  hl,de  \  ex   de,hl ; de=new coordinates
+ pop  hl ; data pointer
+ inc  hl \ inc  hl ; skip data address
+ jp   display_menu_items__loop
+
+d_m_end
+ pop bc ; leave stack consistent
+ ret
+
+d_m_simpleitem
+ push hl
+ call ld_hl_mhl ; get address of text and code data
+ call ld_hl_mhl ; get address of text 
+
+ push de ; save coordinates
+         ; stack : [coords [data addr [ spacing ]]]
+ call fastvputs
+
+ pop  de ; display coordinates
+ pop  hl ; data
+ jp   d_m_l_reprise
+
+
+d_m_choiceitem
+; display : string, current choice
+ push hl ; menu data
+ push de ; coordinates
+
+ call ld_hl_mhl ; get address of text and code data
+ push hl ; item data
+ call ld_hl_mhl ; get address of text 
+ call fastvputs
+ pop  hl ; back to item data
+ inc  hl \ inc  hl ; pass text address
+ push hl
+ call ld_hl_mhl ; get value address
+ ld   b,(hl) ; current value
+; todo assert that b < number of choices
+
+ pop  hl
+ inc  hl \ inc  hl ; pass value address
+ inc  hl  ; pass number of choices
+
+ ; now get the Bth zero-terminated string
+
+ call get_zero_terminated_string
+ ld   de,(pencol)
+ call fastvputs
+
+ pop  de ; display coordinates
+ pop  hl ; menu data
+ jp   d_m_l_reprise
+
+
+d_m_intervalitem
+; display : string, current value
+ push hl ; menu data
+ push de ; coordinates
+
+ call ld_hl_mhl ; get address of text and code data
+ push hl ; item data
+ call ld_hl_mhl ; get address of text 
+
+ call fastvputs
+
+ pop  hl ; back to item data
+ inc  hl \ inc hl ; skip text address
+ inc  hl \ inc  hl ; skip bounds
+ call ld_hl_mhl
+ ld   a,(hl) ; variable value
+
+ ld   de,(pencol)
+ call vdispa
+
+ pop  de ; display coordinates
+ pop  hl ; menu data
+ jp   d_m_l_reprise
+
+t_colon .db ":",0
+
+interact_menu
+; input:
+;  menu_data -> menu data , including spacing
+;  nmenu -> menu cursor position
+
+;* displays cursor
+;* blit GRAPH_MEM to screen
+;* waits for a key
+;* handle pressing up, down, left, right, 2nd, mode
+ call display_menu_cursor
+ call nodifastcopy
+
+ call keyboard_pause ; wait for a key and read it
+
+ ld   a,(ValidKey+0)          ; up
+ and  %00001000
+ jr   z,handle_menu__up_key
+ ld   a,(ValidKey+0)          ; down
+ and  %00000001
+ jp   z,handle_menu__down_key
+ ld   a,(ValidKey+0)          ; left
+ and  %00000010
+ jr   z,handle_menu__left_key
+ ld   a,(ValidKey+0)          ; right
+ and  %00000100
+ jp   z,handle_menu__right_key
+ ld   a,(ValidKey+6)          ; 2nd
+ and  %00100000
+ jp   z,handle_menu__2nd_key
+ ld   a,(ValidKey+6)          ; mode
+ and  %01000000
+ jp   z,handle_menu__mode_key
+ ret
+
+; -- handle menu helper routines --
+
+handle_menu__up_key
+ ld   a,(nmenu) \ or   a
+ jp   z,handle_menu__up_key__wrap
+ dec  a \ ld   (nmenu),a
+ ret
+handle_menu__up_key__wrap
+ call get_menu_items_amount
+ dec  a \ ld   (nmenu),a
+ ret
+
+handle_menu__down_key
+ call get_menu_items_amount
+ dec  a
+ ld   hl,nmenu \ cp   (hl)
+ jr   z,handle_menu__down_key__wrap
+ inc  (hl)
+ ret
+handle_menu__down_key__wrap
+ xor  a \ ld   (hl),a
+ ret
+
+handle_menu__left_key
+; only works for interval and choice items
+ ld   a,(nmenu)
+ call goto_menu_item
+ ld   a,(hl)
+ inc  hl
+ cp   CHOICE_ITEM   \  jp   z,hml_choice
+ cp   INTERVAL_ITEM \  jp   z,hml_interval
+ ret
+
+handle_menu__right_key
+; only works for interval and choice items
+ ld   a,(nmenu)
+ call goto_menu_item
+ ld   a,(hl)
+ inc  hl
+ cp   CHOICE_ITEM   \  jp   z,hmr_choice
+ cp   INTERVAL_ITEM \  jp   z,hmr_interval
+ ret
+
+m_choice_get_value_address
+; hl -> item address
+; OUT
+; de -> value/choice address
+; a = current value
+; b = number of text elements
+ call ld_hl_mhl
+ inc  hl \ inc hl ; skip text address
+
+ push hl
+ ld   e,(hl)
+ inc  hl
+ ld   d,(hl) ;de = variable address
+ ld   a,(de) ;a  = current value of variable
+ pop  hl
+ 
+ inc  hl \ inc hl
+
+ ld   b,(hl) ; get number of text elements
+ ret
+
+hml_choice ; decrease a choice variable
+;input
+;  hl -> item address - 1
+ call m_choice_get_value_address
+
+ or   a \  jp   z,hml_choice_zero
+ dec  a
+ ld   (de),a
+ ret
+
+hml_choice_zero
+ dec b \  ld a,b \ ld  (de),a
+ ret
+
+hmr_choice
+;  hl -> item address
+ call m_choice_get_value_address
+
+ inc  a
+ cp   b
+ jp   nz,hmr_choice_not_overflow
+ xor  a
+hmr_choice_not_overflow
+ ld   (de),a
+ ret
+
+
+m_interval_get_value_address
+; IN
+; hl -> item address
+; OUT
+; de -> variable
+; a = variable
+; b = lower bound
+; c = upper bound
+ call ld_hl_mhl
+ inc  hl \ inc hl ; skip text address
+
+ ld   b,(hl) ; b = lower bound
+ inc  hl
+ ld   c,(hl) ; c = upper bound 
+ inc  hl
+ ld   e,(hl)
+ inc  hl
+ ld   d,(hl) ;de = variable address
+ ld   a,(de) ;a  = current value of variable
+ ret
+
+
+hml_interval
+;input
+;  hl -> item address
+ call m_interval_get_value_address
+
+ cp   b \ jp z,hml_interval_underflow
+ dec  a
+ ld   (de),a
+ ret
+
+hml_interval_underflow
+ ld   a,c
+ ld   (de),a
+ ret
+
+hmr_interval
+;input
+;  hl -> item address
+ call m_interval_get_value_address
+
+ cp  c \ jp z,hmr_interval_overflow
+ inc  a
+ ld   (de),a
+ ret
+
+hmr_interval_overflow
+ ld   a,b
+ ld   (de),a
+ ret
+
+handle_menu__2nd_key
+; IN :
+;   menu_data -> menu_data
+;   nmenu -> position of cursor
+ ld   a,(nmenu)
+ call goto_menu_item
+ ld   a,(hl) \ cp   SIMPLE_ITEM \ ret  nz
+ inc  hl
+ call ld_hl_mhl
+ inc  hl \ inc  hl  ; skip text
+ call ld_hl_mhl
+ jp   (hl)
+
+handle_menu__mode_key
+ pop  hl     ;
+ ret         ; get back to the caller's caller
+ ; TODO something more robust,
+ ; maybe a stack state and return address stored somewhere
+
+
+get_menu_items_amount
+; IN :
+;   menu_data -> menu data
+; OUT :
+;   A : number of items
+; DESTROYS :
+;   A , HL 
+ ld   hl,(menu_data)
+ inc  hl \ inc  hl \ inc  hl
+ ld   a,(hl)
+ ret
+
+display_menu_cursor
+; IN:
+;   menu_data ->  menu info
+;   nmenu  ->  cursor position (from 0 to ...)
+; OUT :
+;   display cursor on plotsscreen
+ ld   hl,(menu_data)
+ ld   e,(hl) \ inc  hl
+ ld   d,(hl) \ inc  hl ; de : coordinates
+ ld   h,(hl)           ; h  : vertical spacing
+
+ ld   a,e \ sub  5 \ ld   e,a   ; cursore before text
+
+ ld   a,(nmenu)
+ or   a \ jp   z,d_m_c__noloop
+
+ ld   b,a  ; b = cursor position
+ ld   a,d
+d_m_c__loop
+ add  a,h
+ djnz d_m_c__loop
+ ld   d,a ; d = penrow , e = pencol
+
+d_m_c__noloop 
+ ld   (pencol),de
+ ld   a,'='+1     ; hey SPASM, it's '>'
+ jp   vputmap
+
+
+goto_menu_item
+; input
+; menu_data -> menu data
+; A = # item (starting from 0)
+; output
+; hl -> item in menu data
+ ld   hl,(menu_data)
+ inc  hl \ inc  hl \ inc  hl \ inc  hl
+ or   a  \ ret  z
+ ld   b,a
+gmi_loop
+ inc hl \ inc hl \ inc hl
+ djnz gmi_loop
+ ret
+
+get_zero_terminated_string
+;input
+;  b : starting by 0, 
+;  hl -> string of zero terminated strings
+; output
+; hl -> bth terminatd string
+ xor  a
+ cp   b
+ ret  z
+
+ ld   d,b
+ ld   bc,0
+gzts_loop
+ cpir
+ dec  d
+ jp   nz,gzts_loop
+ ret
+
+error_dead_end
+ jp QuitSave_out_of_interrupt
+

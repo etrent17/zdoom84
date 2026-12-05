@@ -1,0 +1,459 @@
+; zDoom
+;
+; Memory areas used:
+; * GRAPH_MEM: screen buffer (aka gbuf, graph buffer, plotscreen) 
+;
+; Ports used:
+; * port 1 for keyboard reading
+; * port 10h (16d) and 11h (17d) for LCD display
+; * port 3 for interrupts (and port 4 for TI-82)
+; * ports 6 and 7 on TI-83+ to handle memory pages
+;
+; Rom calls:
+; * on TI83 : _homeup and _clrscrnfull
+; * on TI83+: none
+;
+; System data that are not used:
+; * fonts: zDoom uses its own (see vputs routine)
+
+;#DEFINE DISPINFO ; to display the number of frames when the game stops + raycaster during game
+#DEFINE VTI ; compensate vti's slow emulation of interrupts
+;#DEFINE INVINCIBLE
+;#DEFINE ULTRAPOWER ; kill enemies in one shot
+
+#INCLUDE "system.inc"
+
+x_player_old  =    mysaferam
+z_player_old  =    x_player_old+2
+x_player      =    z_player_old+2
+z_player      =    x_player+2
+ray_angle     =    z_player+2
+dx            =    ray_angle+1
+dz            =    dx+1
+xray          =    dz+1
+zray          =    xray+1
+S             =    zray+1
+x_player_int  =    S+1
+z_player_int  =    x_player_int+1
+numray        =    z_player_int+1
+increment     =    numray+1
+variationx    =    increment+1
+variationz    =    variationx+2
+dimension     =    variationz+2
+old_wall_pos  =    dimension+1
+temp_wall     =    old_wall_pos+2
+orientation2  =    temp_wall+2
+tempcoo       =    orientation2+1
+n_sprite      =    tempcoo+2
+n_spritea     =    n_sprite+1
+interrupt_count =    n_spritea+2
+sp_2          =    interrupt_count+1
+matnum        =    sp_2+2
+spritedezoom  =    matnum+1
+tempxt        =    spritedezoom+1
+object_coords =    tempxt+1
+temp_sprite_address    =    object_coords+2
+tempreturn    =    temp_sprite_address+2
+tempcouille   =    tempreturn+2
+nmenu         =    tempcouille+1
+moptions      =    nmenu+1
+interrupt_count2 =    moptions+1
+tempdifficulty   =    interrupt_count2+1; 1 byte
+x_monster_old =    tempdifficulty+1
+z_monster_old =    x_monster_old+2 ; 2 bytes
+x_monster     =    z_monster_old+2
+z_monster     =    x_monster+2 ;  2 bytes
+temp_x_center =    z_monster+2 ; 1 byte
+scaled_sprite_height = temp_x_center+1 ; 1 byte
+walls_delta_height1  = scaled_sprite_height+1 ; 1 byte
+walls_delta_height2  = walls_delta_height1+1 ; 1 byte
+multi_time_limit     = walls_delta_height2 +1 ; 1 byte
+
+; 52 bytes used on 128
+
+ENEMY_DYING    =    4
+SCREEN_WIDTH   =    96
+
+STATE_PLAYING = 0
+STATE_DYING   = 1
+STATE_DEAD    = 2
+
+GAME_LOCAL    = 0
+GAME_TRAINING = 1
+
+#IFDEF TI83P
+interrupt_table     =    $9900
+interrupt_table2    =    $99
+interrupt           =    $9A
+interrupt_adresse   =    $9A9A
+#ELSE        ; for TI-83 and TI-82
+interrupt_table     =    $8400
+interrupt_table2    =    $84
+interrupt           =    $83
+interrupt_adresse   =    $8383
+#ENDIF
+
+HEALTH_MAX          = 100
+GUN_AMMO_MAX        = 100
+CHAINGUN_AMMO_MAX   = 200
+SHOTGUN_AMMO_MAX    = 50
+
+CPL_OPCODE = $2f
+
+; interruption at address $8383: only the first 286 bytes of APD_BUF are available
+
+beginning_of_program
+    .db "zDoom "
+version
+    .db "v0.15",0
+
+start
+
+#IFDEF TI83 ; useful if the program is lauched from the TI-OS with Venus
+    call   start2
+    res    oninterrupt,(iy+onflags)
+    call   _homeup
+    jp     _clrscrnfull
+#ENDIF
+
+start2
+    call   disp_menu
+    ret
+
+;#########################################
+
+init_solo_game
+    xor a
+    ld  (shoot_time),a
+    ld  (level),a
+    ld  (player_is_hit),a
+    ld  (has_chaingun),a
+    ld  (has_chainsaw),a
+    ld  (has_shotgun),a
+    ld  (q_chaingun_ammo),a
+    ld  (q_shotgun_ammo),a
+    ld  (berserk_time),a
+    ld  (power),a
+    ld  (falling_counter),a
+    ld  a,STATE_PLAYING
+    ld  (game_state),a
+
+    call select_gun
+
+    ld   a,(tempdifficulty) \  ld   (difficulty),a
+    ld   a,HEALTH_MAX \  ld   (health),a
+    ld   a,50 \ ld   (q_gun_ammo),a
+    ld   a,1 \ ld   (savegame),a ; tell there's a running game
+
+    call system_init
+
+    ld  a,GAME_LOCAL
+    ld  (game_type),a
+    jp   new_level_solo; load level and start game
+
+ContinueGame
+    call system_init
+    jp   PreMainLoop
+
+init_solo_training
+    xor  a
+    ld   (shoot_time),a
+    ld   (player_is_hit),a
+    ld   (has_chaingun),a
+    ld   (has_chainsaw),a
+    ld   (has_shotgun),a
+    ld   (q_chaingun_ammo),a
+    ld   (q_shotgun_ammo),a
+    ld   (berserk_time),a
+    ld   (power),a
+    ld   (falling_counter),a
+    ld   a,STATE_PLAYING
+    ld   (game_state),a
+    call select_gun
+    ld   a,HEALTH_MAX
+    ld   (health),a
+    ld   a,50
+    ld   (q_gun_ammo),a
+
+    call system_init
+
+    ld   a,GAME_TRAINING
+    ld   (game_type),a
+    jp   new_level_training ; load an arbitrary level (for now) and play
+
+system_init
+#IFDEF TI83P
+    in    a,(6)
+    ld    (mempage1+1),a
+    in    a,(7)
+    ld    (mempage2+1),a
+#ENDIF
+
+#IFNDEF TI83
+    ld      a,r
+    ld      (randseed),a
+#ENDIF
+
+#IFDEF DISPINFO
+    ld    hl,0
+    ld    (frames),hl
+#ENDIF
+
+    ld    hl,interrupt_table
+    ld    de,interrupt_table+1
+    ld    bc,256        ; *NOT* 256-1 :)
+    ld    (hl),interrupt
+    ldir            ;installation of interrupt
+
+    ld    hl,interrupt_adresse
+    ld    (hl),$C3    ; opcode of JP
+    ld    de,InterruptRoutine
+    inc    hl
+    ld    (hl),e
+    inc    hl
+    ld    (hl),d        ; address of the interrupt routine
+
+    di
+
+    ld    a,interrupt_table2
+    ld    i,a
+    ret
+;=================
+
+PreMainLoop
+    xor    a
+    ld    (fastCopyinv),a
+    ld    a,10
+    ld    (interrupt_count),a
+    ld    a,2
+    ld    (interrupt_count2),a
+    im    2
+    ei
+
+;=================
+MainLoop
+;=================
+    call    RayCast ; also display of map-objects
+    call    DisplayWalls
+    call    DisplayEnemies  ; todo : don't call it if multiplayer or training
+    call    DisplayWeapon
+    call    DisplayHud
+
+;    call    DisplayDebug
+
+#IFDEF DISPINFO
+     call    showvisited
+#ENDIF
+
+    ld    a,(player_is_hit)
+    or    a
+    jp    z,NoNotifyHit
+    xor    a
+    ld    (player_is_hit),a
+
+; display hit notification by shifting the screen one line upwards
+    call    Scroll_U
+    xor    a
+    ld    (fastCopyinv),a
+NoNotifyHit
+    call    nodifastcopy
+
+
+#IFDEF DISPINFO
+    ld    hl,frames
+    inc    (hl)
+#ENDIF
+
+; if link game, check received data to know if the game is over
+
+    jp    MainLoop
+
+
+
+;DisplayDebug
+    ;ld ix,enemiesdata+1
+    ;ld a,(ix+ENEMY_ORIENTATION_OFFSET)
+
+    ;ld    de,0*256+0
+    ;ld    b,3
+    ;call    vdispa_s
+
+    ;ld ix,enemiesdata+1
+    ;ld    l,(ix)
+    ;ld    h,(ix+1) ; enemyX
+    ;ld    de,9*256+0
+    ;ld    b,5
+    ;call    vdisphl_s
+
+    ;ld ix,enemiesdata+1
+    ;ld    l,(ix+2)
+    ;ld    h,(ix+3) ; enemyZ
+    ;ld    de,18*256+0
+    ;ld    b,5
+    ;call    vdisphl_s
+
+
+    ;ret
+
+
+;/////////////////////////////////////
+;Display Weapon Sprite
+;2 sprites : 1 normal and 1 firing
+;/////////////////////////////////////
+
+DisplayWeapon
+    ld  ix,(weapon_data)
+    ld    a,(shoot_time)
+    dec    a
+    ld (shoot_time),a
+    jp    m,idle
+    jp    p,fire
+
+idle
+    cp     (ix+0)
+    jp     m,idle_floor
+    xor    a
+    ld     (power),a
+idle2
+    ld    a,(ix+3)
+    ld    l,(ix+4)
+    ld    b,(ix+5)
+    ld    c,(ix+6)
+
+    ld  e,(ix+7)
+    ld  d,(ix+8)
+    push    de
+    pop     ix
+
+    push    af
+    ld  a,(game_state)
+    cp  STATE_DYING
+    jp  z,dw_lowering
+    cp  STATE_DEAD
+    jp  z,dw_lowering
+    pop af
+    jp    largesprite_masked ;largesprite_masked_clipped_down
+
+idle_floor
+    ld    a,(ix+0)
+    dec a
+    ld    (shoot_time),a
+    jp    idle2
+
+fire
+    ld    a,(ix+9)
+    ld    l,(ix+10)
+    ld    b,(ix+11)
+    ld    c,(ix+12)
+
+    ld  e,(ix+13)
+    ld  d,(ix+14)
+    push    de
+    pop ix
+
+    push    af
+    ld  a,(game_state)
+    cp  STATE_DYING
+    jp  z,dw_lowering
+    cp  STATE_DEAD
+    jp  z,dw_lowering
+    pop af
+    jp    largesprite_masked ;largesprite_masked_clipped_down
+
+dw_lowering
+    ld      a,(falling_counter)
+    add     a,l
+    ld      l,a
+    pop     af
+    jp     largesprite_masked_clipped_down
+
+
+#macro PREPARE_QUIT_TO_MENU
+ im 1
+ ld sp,(sp_2)
+ ld hl,(tempreturn)
+ push hl
+#endmacro
+
+QuitSave_out_of_interrupt
+    PREPARE_QUIT_TO_MENU
+    ret                ;  back to menu
+
+game_lost
+game_won
+    xor  a \ ld   (savegame),a
+    PREPARE_QUIT_TO_MENU
+
+display_game_over_screen
+    call clrgbuf
+    ld   a,$2f    ; CPL opcode
+    ld   (fastCopyinv),a        ; invert display
+
+    ld   hl,t_game_over
+    ld   de,256*29+30
+    call fastvputs
+#IFDEF DISPINFO
+    ld   hl,(frames)
+    ld   de,256*52+17
+    call vdisphl
+    ld   hl,t_frames
+    call vputs
+#ENDIF
+    call nodifastcopy
+    jp   keyboard_pause
+
+
+
+#IFDEF DISPINFO
+showvisited
+    ld    hl,visited
+    ld    de,grbuf
+    ld    a,32
+showvisited_loop
+    ldi
+    ldi
+    ldi
+    ldi
+    ex    de,hl
+    push    de
+    ld    de,8
+    add    hl,de
+    pop    de
+    ex    de,hl
+    dec    a
+    jr    nz,showvisited_loop
+    ret
+#ENDIF
+
+#INCLUDE "menu.z80"
+#INCLUDE "newlvl.z80"
+#INCLUDE "intrrpt.z80"
+#INCLUDE "rays.z80"
+#INCLUDE "display.z80"
+#INCLUDE "routines.z80"
+#INCLUDE "ai.z80"
+#INCLUDE "lzss.z80"
+; data at the end, beyond TI-83+'s 8.8KB executable code limit
+
+; ~8600 / 8800 bytes of code so far
+
+data_start
+
+#INCLUDE "lvl.z80"
+#INCLUDE "tables.z80"
+#INCLUDE "sprites.z80"
+#INCLUDE "save.z80"
+#INCLUDE "text.z80"
+
+#IFDEF DISPINFO
+t_frames    .db " frames displayed",0
+frames      .dw 0
+#ENDIF
+
+
+data_end
+
+.echo "Code size: ", data_start - beginning_of_program
+.echo "Data size: ", data_end - data_start
+.echo "Total    : ", data_end - beginning_of_program
+

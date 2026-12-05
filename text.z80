@@ -1,0 +1,22 @@
+t_lost      .db "You Lose",0
+t_won       .db "You Win",0
+t_level     .db "Level ",0
+t_link      .db "Link",0
+t_z         .db "z",0
+t_continue  .db "Continue",0
+t_newgame   .db "New game",0
+t_options   .db "Options",0
+t_quit      .db "Quit",0
+t_difficulty .db "Difficulty: ",0
+t_game_over  .db "Game Over",0
+
+t_solo     .db "Solo",0
+t_multi    .db "Multiplayer",0
+t_back     .db "Back",0
+t_training .db "Training (solo)",0
+t_newmulti .db "New link game",0
+t_about    .db "About",0
+
+
+t_about_1 .db "2008-06-06",0
+t_about_2 .db "http://tift.tuxfamily.org",0

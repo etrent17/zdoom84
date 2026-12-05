@@ -1,0 +1,230 @@
+% TODO
+
+# General #
+
+* optim scale sprite
+  avoir  une routine differente par taux de scale:
+   210 octets * 13 tailles de dezoom = 2730 octets
+  1) generer ces versions
+  2) generer ces versions deroulees ? a du sens si on connait taille des sprites en entree
+
+
+dernier truc fait/en cours:
+save.z80 : ajout de "botdata" pour stocker les donnees du bot (sans doute plus que pour un ennemi normal, selon l'ia, si ya une memoire)
+ai.z80   : ajout de la routine HandleBotAi , un peu calquée sur HandleEnemyAi
+
+
+* ==mode training==
+   * gerer le temps qui passe , parametre "temps", si 0 infini ?
+   * afficher temps
+   * quand temps fini, écran résumé du score
+   * inserer une IA conne qui attaque et prend des objets, qui est attaquable
+   * gérer le score
+   * gerer la prise et le respawn des objets (file d'attente qui contient [(identifiant,temps_restant)] , avec  temps_restant qui depend du parametre "vitesse respawn"
+   
+   
+
+* documenter routine du menu
+* faire d'abord version contre IA, la sortir, et ensuite version link
+
+
+* réduire taille des sprites d'un bon tiers (actuellement 40 -> 28 de hauteur/18 largeur de face
+  ça fait gagner moitié de place -> 2e ennemi
+
+ virer les colonnes, ça fait tout ramer 
+
+
+==========
+
+
+types d'entrees de menu:
+
+**marqueur de fin
+
+ex:
+ .db END_OK_MENU
+
+**entree simple
+*texte
+*adresse
+
+ex:
+ .db SIMPLE_ITEM
+ .dw simple_item_1_data
+
+[...]
+
+simple_item_1_data
+ .dw t_theitem
+ .dw theaddress
+
+
+effet: 2nd: saute à (adresse)
+
+**choix
+*texte
+*adresse pour donnée 8bit
+*liste de textes
+
+effet: gauche, droite: défile parmi textes
+de la liste en modifiant valeur à (adresse)
+
+
+ex:
+ .db CHOICE_ITEM
+ .dw choice_item_2_data
+
+[...]
+
+choice_item_2_data:
+ .dw t_theitem
+ .dw item_data_address
+ .db 3 ; number of elements
+ .db "easy",0
+ .db "medium",0
+ .db "hard",0
+
+
+**choix intervalle 8bit
+*texte
+*adresse
+*valeur 8 bit min
+*valeur 8 bit max
+
+effet: gauche, droite: défile parmi intervalle
+en modifiant valeur à adresse
+
+ex:
+ .db INTEVAL_ITEM
+ .dw interval_item_3_data
+
+interval_item_3_data
+ .dw t_theintitem
+ .dw item_data_address
+ .dw item_interval_int_address
+ .db 0
+ .db 9
+
+
+;===============
+; whole example
+;===============
+
+menu_options__data
+ .dw (COL*30)+(ROW*22)
+ .db 8  ; spacing
+ .db 3  ; size of menu
+ .db CHOICE_ITEM
+ .dw difficulty_item_data
+ .db INTERVAL_ITEM
+ .dw time_item_data
+ .db SIMPLE_ITEM
+ .dw menu_option_return_data
+ .db END_OF_MENU
+
+difficulty_item_data
+ .dw t_difficulty
+ .dw game_difficulty
+ .db 3 ; number of elements
+ .db "easy",0
+ .db "medium",0
+ .db "hard",0
+
+t_difficulty .db "Difficulty:",0
+
+time_item_data
+ .dw t_time
+ .dw time_limit
+ .db 0,60
+
+t_time .db "Time limit:",0
+
+menu_option_return_data:
+ .dw t_return
+ .dw return_code
+
+t_return .db "return",0
+
+return_code  pop  hl \ ret
+
+
+; main menu example:
+menu_main__data
+ .dw (COL*30)+(ROW*22)
+ .db 8  ; spacing
+ .db 5 ; number of items (without end of menu)
+ .db SIMPLE_ITEM
+ .dw continue_item_data
+ .db SIMPLE_ITEM
+ .dw new_game_item_data
+ .db SIMPLE_ITEM
+ .dw link_game_item_data
+ .db SIMPLE_ITEM
+ .dw options_item_data
+ .db SIMPLE_ITEM
+ .dw return_item_data
+ .db END_OF_MENU
+
+continue_item_data:
+ .dw t_continue
+ .dw continue
+
+new_game_item_data
+ .dw t_new_game
+ .dw new_game
+
+link_game_item_data
+ .dw t_link_game
+ .dw link_game_menu
+
+options_menu_data
+ .dw t_options
+ .dw options_menu
+
+return_item_data
+ .dw t_return
+ .dw menu_return
+
+
+;code to handle menus
+
+END_OF_MENU = 0
+SIMPLE_ITEM = 1
+CHOICE_ITEM = 2
+INTERVAL_ITEM = 3
+
+display_menu:
+ ld hl,(menu_data)
+
+# Caching #
+ 
+max sprite size = 200 Bytes
+minimum number of cached sprite wishable = 15
+size needed = 3 KBytes
+
+but maybe if there is more free ram, we can use as much as we have (well, the program is already
+20 KB so 4 KB will be the max on ti-83+ and 7 KB on ti-83)
+
+
+todo:
+
+* display a FPS counter on screen when debug mode is on, look at the fps
+* write a clipped largesprite routine (based on cooseman's venus one)
+* write a test program for this routine (largesprite movable on screen)
+
+* implement the systematic flow: scalesprite -> buffer -> largesprite -> plotsscreen
+  for enemies  scaled sprites, and look at the fps
+
+* implement the cache management for enemies, look at the fps
+
+* see what we can do for map elements (columns, barrels, ending flag)
+   -> separated caches ?
+  they always face the player, maybe 3 slots per object is fine
+
+
+
+fps comparison:
+
+* 1 enemy far 
+* 1 enemy close
+* 2 enemies close

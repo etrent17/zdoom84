@@ -1,0 +1,72 @@
+; Contains all saved data
+
+savegame    .db 0
+
+xperso_v    .dw 0
+zperso_v    .dw 0
+orientation    .db 0
+
+health          .db 0
+q_gun_ammo      .db 0
+q_chaingun_ammo .db 0
+q_shotgun_ammo  .db 0
+
+shoot_time    .db 0
+power        .db 0
+
+level        .db 0
+
+difficulty    .db 1    ; medium (0,1 or 2)
+
+game_state  .db 0    ; 0 : playing, 1: dying 2: dead
+game_type .db 0      ; 0 : local 1: training 2: link
+
+falling_counter .db 0
+
+player_is_hit    .db 0
+
+has_chaingun    .db 0
+has_shotgun     .db 0
+has_chainsaw    .db 0
+berserk_time    .db 0
+
+weapon_selected .db 0
+weapon_data .dw 0
+
+GUN_SELECTED = 0
+CHAINGUN_SELECTED = 1
+SHOTGUN_SELECTED = 2
+CHAINSAW_SELECTED = 3
+
+;    current level: size = 32*32=1024
+
+
+level_buffer
+ .fill 1024,1
+
+
+;;============================================
+enemiesdata
+; arbitrary size : 511/16 = 31 enemies max
+ .fill 512,0
+
+; structure of data for one enemy :
+; .dw enemy_x
+; .dw enemy_z
+; ENEMY_ORIENTATION_OFFSET = 4
+; ENEMY_TYPE_OFFSET = 5
+; ENEMY_LIFE_OFFSET = 6
+; ENEMY_AI_OFFSET = 7
+; ENEMY_TIME_OFFSET = 8 ;; time before reattacking
+; ENEMY_SPRITE_OFFSET = 9
+;;============================================
+
+
+
+; this array stores which points of the map are seen throught the raycaster
+visited
+ .fill 128,0
+
+ ; this array stores which points of the map are opaque
+opaque
+ .fill 128,0

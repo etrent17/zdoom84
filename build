@@ -1,0 +1,8 @@
+#! /bin/bash
+
+echo "83+ version"
+spasm -D TI83P doom.z80 doom.8xp
+
+echo "83 version"
+spasm -D TI83 doom.z80 doom.83p
+

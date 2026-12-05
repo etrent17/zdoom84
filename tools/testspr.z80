@@ -1,0 +1,366 @@
+#INCLUDE "debug.inc"
+#INCLUDE "vion.inc"
+
+
+
+
+beginning_of_program
+    .db "largespriteclip test",0
+
+start
+    DEBUG_BEGIN_PROGRAM
+
+
+ ld a,30
+ ld (coord_x),a
+ ld (coord_y),a
+
+loop
+  call clrgbuf_fast
+
+  ld ix,das_sprite
+  ld b,9
+  ld c,3
+  ld a,(coord_y)
+  ld l,a
+  ld a,(coord_x)
+
+  call iLargeSprite
+
+  call nodifastcopy
+
+  call ReadKeyboard
+
+  ld a,(KeyPressed+0)
+  and %00000001  ; down
+  call z,do_down
+  ld a,(KeyPressed+0)
+  and %00000010  ; left
+  call z,do_left
+  ld a,(KeyPressed+0)
+  and %00000100  ; right
+  call z,do_right
+  ld a,(KeyPressed+0)
+  and %00001000  ; up
+  call z,do_up
+
+  ld a,(KeyPressed+1)
+  and %01000000  ; clear
+  jp nz,loop
+  ret
+
+do_down
+ ld hl,coord_y
+ inc (hl)
+ ret
+
+do_up
+ ld hl,coord_y
+ dec (hl)
+ ret
+
+do_left
+ ld hl,coord_x
+ dec (hl)
+ ret
+
+do_right
+ ld hl,coord_x
+ inc (hl)
+ ret
+
+
+coord_x .db 0
+coord_y .db 0
+
+clrgbuf_fast        ; not really fast
+    ld    hl,gbuf
+    ld    de,gbuf+1
+    ld    (hl),0
+    ld    bc,767
+    ldir
+    ret
+
+; ix -> sprite
+; a = x
+; l = y
+; b = height
+; c = width
+
+skipleft .db 0
+displaywidth .db 0
+skipright .db 0 
+
+dont_display
+ pop hl
+ pop bc
+ pop af
+ ret
+
+dont_clip_top_unstack
+ pop hl \ pop bc \ pop af
+ jp dont_clip_top
+
+iLargeSprite
+ push af \ push bc \  push hl
+
+ ld a,0
+ ld (skipleft),a
+ ld (displaywidth),a
+
+
+;vertical clipping
+ bit 7,l
+ jp z,dont_clip_top_unstack
+
+; how many lines to skip?
+
+ ld a,l
+ add a,b  ; is sprite height + coord_y < 0 ?
+ jp nc,dont_display
+ jp z,dont_display
+
+; clip the top
+ push af ; a = number of lines to display
+
+ ; so skip |l| lines
+ ld a,l \ neg \ ld b,a
+ push ix \  pop hl
+ ld d,0 \ ld e,c
+skip_lines_loop  add hl,de \  djnz skip_lines_loop
+ push hl \ pop ix
+
+ pop af
+ pop hl
+ pop bc
+ ld b,a
+ ld l,0 ; y
+ pop af
+
+dont_clip_top
+
+; bottom clipping ; todo
+ push af \ push bc \ push hl
+
+ ld a,63
+ sub l
+ jp c,dont_display
+ inc a ; # of displayable lines
+; so display min(a,b) lines
+ cp b
+ jp c,lsclp_b_in_a
+ ld a,b
+lsclp_b_in_a
+; a = min(a,b) = new height
+ pop  hl
+ pop  bc
+ ld   b,a
+ pop  af
+
+;horizontal clipping ; todo
+; a = x , c = width
+; store somewhere how many bytes to skip at the beginning of each line and the length to display
+; also do the "totally out" test
+
+ push af
+ push hl
+ push bc
+
+
+; left clipping
+ or a
+ jp p,noleftclip
+
+; test if totally out of screen
+ neg
+ srl a
+ srl a
+ srl a
+ cp c
+ ASSERT(nc)
+ jp nc,dont_display
+
+ ld (skipleft),a  
+
+noleftclip
+ pop bc \ pop hl \ pop af
+ push af \ push hl \ push bc
+; right clipping
+ sub 64
+ jp nc,dont_display
+ neg
+ srl a
+ srl a
+ srl a ; # of bytes before end of screen
+
+ cp c
+ jp c,lsclp_c_in_a
+ ld a,c
+lsclp_c_in_a
+; a = min (a,c)  = new width to display
+ ld (displaywidth),a
+ ld b,a ; displayed
+ ld a,c ; real width
+ sub b ; a = length not displayed
+ ld (skipright),a
+
+
+ pop bc \ pop hl \ pop af
+ 
+	ld	h,0
+	ld	d,h
+	ld	e,l
+	add	hl,de
+	add	hl,de
+	add	hl,hl
+	add	hl,hl
+	ld	e,a
+	srl	e
+	srl	e
+	srl	e
+	add	hl,de
+	ld	de,gbuf
+	add	hl,de
+	and	7
+	ld	e,a
+iLargeSpriteLoop1
+	push	bc
+	push	hl
+	ld	b,c
+        ld      a,(skipleft)
+        sub     b
+        neg
+iLargeSpriteLoop2
+	ld	c,(ix)
+	ld	d,0
+	inc	ix
+	ld	a,e
+	or	a
+	jr	z,iLargeSprite1
+iLargeSpriteLoop3
+	srl	c
+	rr	d
+	dec	a
+	jr	nz,iLargeSpriteLoop3
+iLargeSprite1
+	ld	a,c
+	xor	(hl)
+	ld	(hl),a
+	inc	hl
+	ld	a,d
+	xor	(hl)
+	ld	(hl),a
+	djnz	iLargeSpriteLoop2
+
+        ld      a,(skipright)
+        ld      b,a
+iLarge_ixloop
+        inc     ix
+        djnz    iLarge_ixloop   ; maybe pop hl \ add ix,hl
+
+	pop	hl
+	ld	c,12
+	add	hl,bc
+	pop	bc
+	djnz	iLargeSpriteLoop1
+	ret
+
+nodifastcopy
+    ld    a,$80                ; 7
+    out    ($10),a                ; 11
+    ld    hl,gbuf-12-(-(12*64)+1)        ; 10
+    ld    a,$20                ; 7
+    ld    c,a                ; 4
+    inc    hl                ; 6 waste
+    dec    hl                ; 6 waste
+fastCopyAgain:
+    ld    b,64                ; 7
+    inc    c                ; 4
+    ld    de,-(12*64)+1            ; 10
+    out    ($10),a                ; 11
+    add    hl,de                ; 11
+    ld    de,10                ; 10
+fastCopyLoop:
+    add    hl,de                ; 11
+    inc    hl                ; 6 waste
+    inc    hl                ; 6 waste  ; we can make ld de,11 and a "inc hl" in less
+    inc    de                ; 6
+    ld    a,(hl)                ; 7
+
+    ld    (hl),0                ; 10   ; clears the graph buffer at the same time !
+fastCopyinv
+    nop                    ; 4 SMC  (if CPL : 4 too)
+    out    ($11),a                ; 11
+    dec    de                ; 6
+    djnz    fastCopyLoop            ; 13/8
+    ld    a,c                ; 4
+    cp    $2B+1                ; 7
+    jr    nz,fastCopyAgain        ; 10/1
+    ret
+
+
+; height = 9
+; width  = 3
+das_sprite
+ .db %11111111,%11111111,%11111111
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11000000,%00000000,%00000011
+ .db %11111111,%11111111,%11111111
+
+
+
+
+ReadKeyboard:       ; Fills 7 bytes at KeyPressed; if a key is pressed, the corresponding
+ ld hl,KeyPressed   ; bit is set to ZERO. Works with disabled interrupts as well.
+ ld b,7
+ ld c,$fe
+RK_Loop:
+ ld a,$ff
+ out (1),a
+ ld a,c
+ out (1),a
+ in a,(1)
+ ld (hl),a
+ inc hl
+ rlc c
+ djnz RK_Loop
+ ret
+
+
+ValidateKeys:       ; Fills the ValidKey array; if a key was just pressed, the corresponding
+ ld hl,KeyPressed   ; bit is reset (zeroed). Must be called after ReadKeyboard.
+ ld de,KeyState
+ ld ix,ValidKey
+ ld b,7
+VK_Loop:
+ ld a,(de)
+ or (hl)
+ ld (ix),a
+ ld a,(hl)
+ cpl
+ ld (de),a
+ inc hl
+ inc de
+ inc ix
+ djnz VK_Loop
+ ret
+
+KeyPressed:  ; bit:  7       6       5     4     3        2      1      0
+ .db 255      ;                                   up       right  left   down
+ .db 255      ;               clear   ^     /     *        -      +      enter
+ .db 255      ;               vars    tan   )     9        6      3      (-)
+ .db 255      ;       stat    prgm    cos   (     8        5      2      .
+ .db 255      ;       X       matrx   sin   ,     7        4      1      0
+ .db 255      ;       alpha   math    x^-1  x^2   log      ln     sto
+ .db 255      ;       del     mode    2nd   y=    window   zoom   trace  graph
+
+KeyState:       ; Auxiliary array to validate keys
+ .db 0,0,0,0,0,0,0
+
+ValidKey:       ; Valid keys: keys pressed since the last check
+ .db 255,255,255,255,255,255,255

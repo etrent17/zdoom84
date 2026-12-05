@@ -1,0 +1,426 @@
+new_level_solo
+    im   1
+    call clrgbuf
+
+    ld   hl,level
+    inc  (hl)
+
+    ld   a,(level)
+    dec  a
+    add  a,a
+    ld   e,a
+    ld   d,0
+    ld   hl,levels_list
+    add  hl,de
+
+    ld   a,(hl)  ;
+    inc  hl      ;
+    ld   h,(hl)  ;
+    ld   l,a     ; ld hl,(hl)
+    or   h
+    jp   nz,display_level_screen
+
+display_win_screen ;; if arrived at the end of levelset
+    ld   hl,t_won
+    ld   de,256*29+30
+    call fastvputs
+    call nodifastcopy
+    call keyboard_pause
+    jp   game_won
+
+display_level_screen ;; display a wait screen while the level is loaded
+    push hl
+    ld   de,256*28+32
+    ld   hl,t_level
+    call fastvputs
+    ld   a,(level)
+    ld   de,(pencol)
+    inc  de
+    call vdispa
+    ld   a,$2f    ; CPL
+    ld   (fastCopyinv),a    ; invert display
+
+    call nodifastcopy
+
+;; reset temporary data
+    xor  a
+    ld   (player_is_hit),a
+
+    ld   hl,listex_sprite
+    ld   de,listex_sprite+1
+    ld   (hl),0
+    ld   bc,fin_listes_sprite-listex_sprite-1
+    ldir
+
+    pop  hl
+
+;; load level
+
+    ld   e,(hl)
+    inc  hl
+    ld   d,(hl)
+    inc  hl
+    ld   (xperso_v),de
+
+    ld   e,(hl)
+    inc  hl
+    ld   d,(hl)
+    inc  hl
+    ld   (zperso_v),de
+
+    push hl
+    call update_xperso_zperso
+    pop  hl
+
+    ld   a,(hl)
+    ld   (orientation),a
+    inc  hl
+
+; *******************
+;     load map
+; *******************
+
+    call decompress_level
+
+; *******************
+;     load enemies
+; *******************
+
+    ld    de,enemiesdata
+
+    ld    a,(hl)
+    ld    (de),a    ; amount of enemies
+    ld    b,a
+    inc   hl
+    inc   de
+
+newlvl_enemies_copy_loop
+    push   bc
+    ld     bc,5
+    ldir
+    ld     a,(hl) ; get enemy type
+    inc    hl
+    push   hl
+    push   de
+    ld     hl,EnemyType
+    ld     d,0
+    add    a,a ;
+    add    a,a ;
+    add    a,a ; a*8 because currently the EnemyType table holds 8 bytes per enemy type
+    ld     e,a
+    add    hl,de
+    pop    de
+    ld     bc,6
+    ldir    ;; copy enemy type, life, ai, time before re-attacking, initial sprite
+            ;; from standard enemy definition
+
+    xor  a
+    ld   (de),a
+    inc  de
+    ld   (de),a
+    inc  de
+    ld   (de),a
+    inc  de
+    ld   (de),a
+    inc  de
+    ld   (de),a
+    inc  de     ;; pad the rest with zeros
+
+
+    pop    hl
+    pop    bc
+    djnz    newlvl_enemies_copy_loop
+
+; now enemies data is stocked
+
+
+; creation of the opaque array
+    ld     hl,level_buffer
+    ld     de,opaque
+    ld     b,128
+
+opaque_create_loop_1
+    push   bc
+    ld     c,0
+    ld     b,8
+opaque_create_loop_2
+    ld     a,(hl)
+    inc    hl
+    call   is_a_opaque
+    jp     c,a_is_opaque
+; a is not opaque :
+    sla    c
+    jp     end_opaque_create_loop_2
+a_is_opaque
+    scf
+    rl    c
+end_opaque_create_loop_2
+    djnz    opaque_create_loop_2
+    ld    a,c
+    ld    (de),a
+    inc    de
+    pop    bc
+    djnz    opaque_create_loop_1
+
+#IFDEF DISPLAYOPAQUEARRAY
+    call display_opaque_array
+#ENDIF
+
+    call wait
+    jp   PreMainLoop
+
+
+;; WIP
+new_level_training   ;; I could merge this with the code above...
+; reset temporary data
+    xor  a
+    ld   (player_is_hit),a
+
+    ld   hl,listex_sprite
+    ld   de,listex_sprite+1
+    ld   (hl),0
+    ld   bc,fin_listes_sprite-listex_sprite-1
+    ldir
+
+;load the first level (hardcoded for now)
+    ld   hl,level1
+
+    ld   e,(hl)
+    inc  hl
+    ld   d,(hl)
+    inc  hl
+    ld   (xperso_v),de
+
+    ld   e,(hl)
+    inc  hl
+    ld   d,(hl)
+    inc  hl
+    ld   (zperso_v),de
+
+    push hl
+    call update_xperso_zperso
+    pop  hl
+
+    ld   a,(hl)
+    ld   (orientation),a
+    inc  hl
+
+    call decompress_level ; load map...
+
+
+;; TODO erase the exit tile, TODO2 replace by a "respawn tile"
+
+    ld    de,enemiesdata
+    ld    a,0
+    ld    (de),a    ; amount of enemies
+    ; ... but don't load enemies -- 0 enemies
+
+; creation of the opaque array
+    ld     hl,level_buffer
+    ld     de,opaque
+    ld     b,128
+
+train_opaque_create_loop_1
+    push   bc
+    ld     c,0
+    ld     b,8
+train_opaque_create_loop_2
+    ld     a,(hl)
+    inc    hl
+    call   is_a_opaque
+    jp     c,train_a_is_opaque
+; a is not opaque :
+    sla    c
+    jp     train_end_opaque_create_loop_2
+train_a_is_opaque
+    scf
+    rl    c
+train_end_opaque_create_loop_2
+    djnz    train_opaque_create_loop_2
+    ld    a,c
+    ld    (de),a
+    inc    de
+    pop    bc
+    djnz    train_opaque_create_loop_1
+
+; and now, again hardcoded, a few parameters for the training game
+
+; time
+; respawn items : 0:never 1:slow 2:fast
+ITEM_RESPAWN_NEVER = 0
+ITEM_RESPAWN_SLOW  = 1
+ITEM_RESPAWN_FAST  = 2
+; respawn players : 0: always at same place 1: random 
+PLAYER_RESPAWN_FIXED  = 0
+PLAYER_RESPAWN_RANDOM = 1
+
+
+ ld a,10
+ ld (multi_time_limit),a
+ ld a,ITEM_RESPAWN_FAST
+ ld (multi_item_respawn),a
+ ld a,PLAYER_RESPAWN_FIXED
+ ld (multi_player_respawn),a
+
+
+ jp PreMainLoop
+
+
+multi_item_respawn   .db 0
+multi_player_respawn .db 0
+
+; ********
+; routines
+; ********
+wait
+    xor  a
+    ei
+wait_loop
+    halt
+    dec  a
+    jr   nz,wait_loop
+    ret
+
+decompress_level    ; TOTALLY UNTESTED
+    ld      de,level_buffer
+    call    lzss_decompress
+
+    push    hl  ; save pointer to enemy data
+    ; now unpack data (1 byte -> 2 bytes)
+
+; debug code :
+;     ld  hl,uncompressed_data
+;     ld  de,level_buffer
+;     ld  bc,900
+; loop_test_lzss
+;     ld  a,(de)
+;     cp  (hl)
+;     jp  nz,error_lzss
+;     dec bc
+;     inc hl
+;     inc de
+;     ld  a,b
+;     or  c
+;     jp  nz,loop_test_lzss
+;     ld  hl,107
+;     call _disphl
+;     call getcsc_pause
+; error_lzss
+;     ld  hl,666
+;     call _disphl
+;     call getcsc_pause
+
+    call    fill_frame_walls
+; the outermost walls of the levels are not stored in the maps
+; so we have to put them for each level
+    pop     hl
+    ret
+
+;*******************************
+remaining_length .dw 0
+last_byte   .dw 0
+
+fill_frame_walls
+    ld      ix,level_buffer
+    ld      hl,900
+    ld      (remaining_length),hl
+    ld      hl,level_buffer + 900 - 1
+    ld      (last_byte),hl
+
+    ;begin
+    ld      a,32
+    call    insert_walls
+
+    ; loop 30 times minus the last time
+    ld      b,29
+decomp_body_loop
+; in this loop :
+; ix : pointer to the current level_buffer byte
+    push    bc
+
+    ld      a,1
+    call    insert_walls
+    ld      a,30
+    call    advance_without_moving
+    ld      a,1
+    call    insert_walls
+
+    pop     bc
+    djnz    decomp_body_loop
+    ; 31th and 32th line
+     ld      a,1
+    call    insert_walls
+    ld      a,30
+    call    advance_without_moving
+    ld      a,33
+    call    put_walls
+    ret
+
+insert_walls
+    call    move_further
+    call    put_walls
+    ret
+
+move_further
+;input : a = space
+    ld  hl,(last_byte)
+    ld  d,0
+    ld  e,a
+    add hl,de
+    ex  de,hl
+    ld  hl,(last_byte)
+    ld  (last_byte),de
+    ld  bc,(remaining_length)
+    lddr
+    ret
+
+put_walls
+; a = number of walls to insert
+    ld  b,a
+loop_put_walls_a
+    ld      (ix),1   ; code for 'wall'
+    inc     ix
+    djnz    loop_put_walls_a
+    ret
+
+advance_without_moving
+;input: a = how many to advance
+    ld      d,0
+    ld      e,a
+    add     ix,de
+    ld      hl,(remaining_length)
+    or      a
+    sbc     hl,de
+    ld      (remaining_length),hl
+    ret
+
+
+#IFDEF DISPLAYOPAQUEARRAY
+display_opaque_array
+    ld    hl,opaque
+    ld    de,grbuf
+
+    ld    a,32
+loop_disp_opq
+    ldi
+    ldi
+    ldi
+    ldi
+    inc    de
+    inc    de
+    inc    de
+    inc    de
+    inc    de
+    inc    de
+    inc    de
+    inc    de
+
+    dec    a
+    jp    nz,loop_disp_opq
+
+    xor    a
+    ld    (fastCopyinv),a
+    call    nodifastcopy
+
+    jp    keyboard_pause
+#ENDIF
