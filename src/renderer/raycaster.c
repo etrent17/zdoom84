@@ -12,8 +12,21 @@
 
 #define FIXED_ONE COLLISION_UNITS_PER_TILE
 #define MAX_DDA_STEPS 64
+#define RECIPROCAL_TABLE_BITS 10u
+#define RECIPROCAL_TABLE_SIZE (1u << RECIPROCAL_TABLE_BITS)
+#define RECIPROCAL_TABLE_SHIFT 6u
 
 static uint16_t wall_depth[ZDOOM84_LOGICAL_WIDTH];
+
+/*
+ * These are deliberately writable: CE flash reads are considerably slower
+ * than RAM reads on the older calculator revisions.  The tables are built
+ * once at startup and then reused by every frame.
+ */
+static int32_t camera_ray_x[ZDOOM84_RAYCASTER_COLUMNS];
+static int32_t camera_ray_y[ZDOOM84_RAYCASTER_COLUMNS];
+static uint32_t reciprocal_table[RECIPROCAL_TABLE_SIZE];
+static uint8_t math_tables_ready;
 
 static int32_t absolute_fixed(int32_t value)
 {
@@ -55,6 +68,67 @@ static int32_t fixed_divide(int32_t numerator, int32_t denominator)
                      denominator);
 }
 
+static void raycaster_build_math_tables(void)
+{
+    unsigned i;
+
+    if (math_tables_ready)
+    {
+        return;
+    }
+
+    for (i = 0; i < RECIPROCAL_TABLE_SIZE; ++i)
+    {
+        uint32_t denominator = (i << RECIPROCAL_TABLE_SHIFT) +
+                               (1u << (RECIPROCAL_TABLE_SHIFT - 1u));
+        if (denominator == 0u)
+        {
+            denominator = 1u;
+        }
+        reciprocal_table[i] = (uint32_t)(((uint64_t)1u << 32) /
+                                         denominator);
+    }
+
+    for (i = 0; i < ZDOOM84_RAYCASTER_COLUMNS; ++i)
+    {
+        int32_t offset = ((int32_t)i -
+                          (ZDOOM84_RAYCASTER_COLUMNS / 2)) *
+                         (int32_t)RAYCASTER_FOV /
+                         ZDOOM84_RAYCASTER_COLUMNS;
+        camera_ray_x[i] = cosine((uint16_t)offset);
+        camera_ray_y[i] = sine((uint16_t)offset);
+    }
+
+    math_tables_ready = 1;
+}
+
+/* Approximate (numerator << 16) / denominator without a CE division. */
+static int32_t reciprocal_divide(int32_t numerator, int32_t denominator)
+{
+#ifdef ZDOOM84_RAYCASTER_EXACT_MATH
+    return fixed_divide(numerator, denominator);
+#else
+    uint32_t magnitude;
+    uint32_t index;
+
+    if (denominator <= 0)
+    {
+        return denominator == 0 ? INT32_MAX : -reciprocal_divide(numerator, -denominator);
+    }
+    magnitude = (uint32_t)denominator;
+    if (magnitude < (1u << (RECIPROCAL_TABLE_SHIFT - 1u)))
+    {
+        return fixed_divide(numerator, denominator);
+    }
+    index = magnitude >> RECIPROCAL_TABLE_SHIFT;
+    if (index >= RECIPROCAL_TABLE_SIZE)
+    {
+        index = RECIPROCAL_TABLE_SIZE - 1u;
+    }
+    return (int32_t)(((int64_t)numerator * reciprocal_table[index] + 32768) >> 16);
+#endif
+}
+
 void raycaster_init_player(raycaster_player *player)
 {
     if (player == 0)
@@ -66,6 +140,7 @@ void raycaster_init_player(raycaster_player *player)
     player->position.y = 4 * FIXED_ONE + FIXED_ONE / 2;
     player->angle = 0;
     raycaster_refresh_basis(player);
+    raycaster_build_math_tables();
 }
 
 void raycaster_refresh_basis(raycaster_player *player)
@@ -80,11 +155,12 @@ void raycaster_refresh_basis(raycaster_player *player)
     player->right.x = -player->forward.y;
     player->right.y = player->forward.x;
     player->basis_angle = player->angle;
+    player->basis_valid = 1;
 }
 
 static void ensure_basis(raycaster_player *player)
 {
-    if (player->basis_angle != player->angle)
+    if (!player->basis_valid || player->basis_angle != player->angle)
     {
         raycaster_refresh_basis(player);
     }
@@ -263,8 +339,18 @@ void raycaster_render(const raycaster_player *player,
         return;
     }
 
-    forward_x = cosine(player->angle);
-    forward_y = sine(player->angle);
+    raycaster_build_math_tables();
+    if (player->basis_valid && player->basis_angle == player->angle)
+    {
+        forward_x = player->forward.x;
+        forward_y = player->forward.y;
+    }
+    else
+    {
+        /* Attract mode and callers that edit angle directly can be stale. */
+        forward_x = cosine(player->angle);
+        forward_y = sine(player->angle);
+    }
 
     for (column = 0; column < ZDOOM84_RAYCASTER_COLUMNS; ++column)
     {
@@ -272,8 +358,6 @@ void raycaster_render(const raycaster_player *player,
                             ZDOOM84_RAYCASTER_COLUMNS;
         int display_end = ((column + 1) * ZDOOM84_LOGICAL_WIDTH) /
                           ZDOOM84_RAYCASTER_COLUMNS;
-        int32_t ray_angle_offset;
-        uint16_t ray_angle;
         int32_t ray_x;
         int32_t ray_y;
         int map_x;
@@ -294,30 +378,30 @@ void raycaster_render(const raycaster_player *player,
         int bottom;
         uint8_t wall_color;
 
-        ray_angle_offset = ((column - (ZDOOM84_RAYCASTER_COLUMNS / 2)) *
-                            (int32_t)RAYCASTER_FOV) /
-                           ZDOOM84_RAYCASTER_COLUMNS;
-        ray_angle = (uint16_t)(player->angle + ray_angle_offset);
-        ray_x = cosine(ray_angle);
-        ray_y = sine(ray_angle);
+        ray_x = (int32_t)(((int64_t)forward_x * camera_ray_x[column] -
+                           (int64_t)forward_y * camera_ray_y[column]) /
+                          FIXED_ONE);
+        ray_y = (int32_t)(((int64_t)forward_y * camera_ray_x[column] +
+                           (int64_t)forward_x * camera_ray_y[column]) /
+                          FIXED_ONE);
         map_x = player->position.x / FIXED_ONE;
         map_y = player->position.y / FIXED_ONE;
         step_x = ray_x < 0 ? -1 : 1;
         step_y = ray_y < 0 ? -1 : 1;
-        delta_x = ray_x == 0 ? INT32_MAX : fixed_divide(FIXED_ONE,
-                                                        absolute_fixed(ray_x));
-        delta_y = ray_y == 0 ? INT32_MAX : fixed_divide(FIXED_ONE,
-                                                        absolute_fixed(ray_y));
+        delta_x = ray_x == 0 ? INT32_MAX : reciprocal_divide(FIXED_ONE,
+                                                             absolute_fixed(ray_x));
+        delta_y = ray_y == 0 ? INT32_MAX : reciprocal_divide(FIXED_ONE,
+                                                             absolute_fixed(ray_y));
         side_x = ray_x < 0 ?
-            fixed_divide(player->position.x - map_x * FIXED_ONE,
-                         absolute_fixed(ray_x)) :
-            fixed_divide((map_x + 1) * FIXED_ONE - player->position.x,
-                         absolute_fixed(ray_x));
+            reciprocal_divide(player->position.x - map_x * FIXED_ONE,
+                              absolute_fixed(ray_x)) :
+            reciprocal_divide((map_x + 1) * FIXED_ONE - player->position.x,
+                              absolute_fixed(ray_x));
         side_y = ray_y < 0 ?
-            fixed_divide(player->position.y - map_y * FIXED_ONE,
-                         absolute_fixed(ray_y)) :
-            fixed_divide((map_y + 1) * FIXED_ONE - player->position.y,
-                         absolute_fixed(ray_y));
+            reciprocal_divide(player->position.y - map_y * FIXED_ONE,
+                              absolute_fixed(ray_y)) :
+            reciprocal_divide((map_y + 1) * FIXED_ONE - player->position.y,
+                              absolute_fixed(ray_y));
         side = 0;
 
         while (!hit && steps < MAX_DDA_STEPS)

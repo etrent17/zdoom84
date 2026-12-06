@@ -89,3 +89,23 @@ if [ "$fail" -ne 0 ]; then
 fi
 
 echo "renderer memory contract holds: $total bytes writable static (logical_buffer), no heap"
+
+# The performance branch intentionally adds bounded RAM-resident ray math
+# tables. Keep their footprint explicit so they cannot silently become frame-sized.
+cc -std=c99 -Os -Wall -Wextra -Werror -pedantic \
+    -I"$root/src" -c "$root/src/renderer/raycaster.c" -o "$tmp/raycaster.o"
+nm -S "$tmp/raycaster.o" | awk '$3 ~ /^[bBdD]$/ { print $2, $4 }' > "$tmp/ray-rw.txt"
+ray_total=0
+while read -r size name; do
+    ray_total=$((ray_total + 0x$size))
+done < "$tmp/ray-rw.txt"
+
+if [ "$ray_total" -ne 4801 ]; then
+    report_fail "raycaster RAM tables changed size: $ray_total bytes (expected 4801)"
+fi
+
+echo "raycaster RAM contract holds: $ray_total bytes (column depth, rays, reciprocals)"
+
+if [ "$fail" -ne 0 ]; then
+    exit 1
+fi

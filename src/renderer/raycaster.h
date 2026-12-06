@@ -32,6 +32,7 @@ typedef struct
     raycaster_vector forward;
     raycaster_vector right;
     uint16_t basis_angle;
+    uint8_t basis_valid;
 } raycaster_player;
 
 typedef struct

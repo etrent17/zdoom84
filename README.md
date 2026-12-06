@@ -45,6 +45,7 @@ This approach lets us preserve the original project's compact low-resolution des
 - A debug frame-time overlay is available with `make DEBUG_FRAME_TIME=1`; it shows the previous presented frame's milliseconds and simulation tick count.
 - The raycaster uses 64 columns by default for performance; full-detail builds can use `-DZDOOM84_RAYCASTER_COLUMNS=96`, and 48 columns remains available for a lower-detail fallback. Each cast result stretches across its covered display columns.
 - Performance note: the 2× presentation and reduced-column modes are intended as CE performance options. The debug overlay is the authoritative frame-time measurement on CEmu or hardware; `tests/benchmark_raycaster.c` provides a repeatable host-side comparison, but host timings are not hardware claims. Record measured CEmu/TI-84 Plus CE values in the PR before selecting a non-default mode.
+- The experimental `feature/raycaster-ram-math` branch keeps per-column ray directions and DDA reciprocal data in RAM, reuses the cached camera basis, and includes an exact-math comparison build. See `docs/performance-pass-2.md`; hardware frame-time measurements are still required before merging.
 - The current test program includes a non-blocking frame loop and movable logical test object.
 - Pull requests are checked automatically with GitHub Actions.
 
