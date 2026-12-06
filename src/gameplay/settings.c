@@ -23,8 +23,8 @@ int settings_decode(game_settings *s, const uint8_t *data, unsigned size) {
     *s=candidate; return 1;
 }
 const difficulty_profile *settings_profile(uint8_t difficulty) { return &profiles[difficulty < DIFFICULTY_COUNT ? difficulty : DIFFICULTY_NORMAL]; }
-uint8_t settings_translate_keys(uint16_t p, uint8_t controls, int menu) {
-    uint8_t k=0;
+uint16_t settings_translate_keys(uint16_t p, uint8_t controls, int menu) {
+    uint16_t k=0;
     if ((menu || controls != CONTROLS_NUMBERS) && (p & PHYS_UP)) k |= SESSION_KEY(SESSION_UP);
     if ((menu || controls != CONTROLS_NUMBERS) && (p & PHYS_DOWN)) k |= SESSION_KEY(SESSION_DOWN);
     if ((menu || controls != CONTROLS_NUMBERS) && (p & PHYS_LEFT)) k |= SESSION_KEY(SESSION_LEFT);
@@ -34,6 +34,11 @@ uint8_t settings_translate_keys(uint16_t p, uint8_t controls, int menu) {
         if (p & PHYS_2) k |= SESSION_KEY(SESSION_DOWN);
         if (p & PHYS_4) k |= SESSION_KEY(SESSION_LEFT);
         if (p & PHYS_6) k |= SESSION_KEY(SESSION_RIGHT);
+        if (p & PHYS_7) k |= SESSION_KEY(SESSION_STRAFE_LEFT);
+        if (p & PHYS_9) k |= SESSION_KEY(SESSION_STRAFE_RIGHT);
+    } else {
+        if (p & PHYS_YEQU) k |= SESSION_KEY(SESSION_STRAFE_LEFT);
+        if (p & PHYS_WINDOW) k |= SESSION_KEY(SESSION_STRAFE_RIGHT);
     }
     if (p & PHYS_SELECT) k |= SESSION_KEY(SESSION_SELECT);
     if (p & PHYS_FIRE) k |= SESSION_KEY(SESSION_FIRE);

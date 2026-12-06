@@ -22,5 +22,9 @@ const difficulty_profile *settings_profile(uint8_t difficulty);
 #define PHYS_2      (1u << 8)
 #define PHYS_4      (1u << 9)
 #define PHYS_6      (1u << 10)
-uint8_t settings_translate_keys(uint16_t physical, uint8_t controls, int menu);
+#define PHYS_YEQU   (1u << 11)
+#define PHYS_WINDOW (1u << 12)
+#define PHYS_7      (1u << 13)
+#define PHYS_9      (1u << 14)
+uint16_t settings_translate_keys(uint16_t physical, uint8_t controls, int menu);
 #endif

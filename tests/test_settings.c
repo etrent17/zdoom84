@@ -4,7 +4,7 @@
 #include <string.h>
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"settings failure line %d: %s\n",__LINE__,#x); return 1; } } while(0)
 #define KEY(k) SESSION_KEY(SESSION_##k)
-static void press(game_session *s, uint8_t k) { session_tick(s,k); session_tick(s,0); }
+static void press(game_session *s, uint16_t k) { session_tick(s,k); session_tick(s,0); }
 static int codec_tests(void) {
     game_settings s,t; uint8_t bytes[SETTINGS_BYTES];
     settings_defaults(&s); CHECK(s.difficulty==DIFFICULTY_NORMAL && s.controls==CONTROLS_ARROWS);
@@ -17,6 +17,10 @@ static int codec_tests(void) {
     bytes[4]^=1; CHECK(!settings_decode(&t,bytes,sizeof(bytes)) && t.difficulty==DIFFICULTY_HARD);
     CHECK(!settings_decode(&t,bytes,sizeof(bytes)-1)); s.controls=99; CHECK(!settings_encode(&s,bytes));
     CHECK(settings_translate_keys(PHYS_8|PHYS_FIRE,CONTROLS_NUMBERS,0)==(KEY(UP)|KEY(FIRE)));
+    CHECK(settings_translate_keys(PHYS_YEQU,CONTROLS_ARROWS,0)==KEY(STRAFE_LEFT));
+    CHECK(settings_translate_keys(PHYS_WINDOW,CONTROLS_ARROWS,0)==KEY(STRAFE_RIGHT));
+    CHECK(settings_translate_keys(PHYS_7,CONTROLS_NUMBERS,0)==KEY(STRAFE_LEFT));
+    CHECK(settings_translate_keys(PHYS_9,CONTROLS_NUMBERS,0)==KEY(STRAFE_RIGHT));
     CHECK(!(settings_translate_keys(PHYS_UP,CONTROLS_NUMBERS,0)&KEY(UP)));
     CHECK(settings_translate_keys(PHYS_UP,CONTROLS_NUMBERS,1)&KEY(UP));
     return 0;
@@ -33,6 +37,12 @@ static int session_tests(void) {
         int32_t x=s.player.position.x;
         for (i=0;i<2;i++) session_tick(&s,settings_translate_keys(PHYS_8,s.settings.controls,0));
         CHECK(s.player.position.x>x+COLLISION_UNITS_PER_TILE/8);
+        session_tick(&s,0);
+    }
+    {
+        int32_t y=s.player.position.y;
+        session_tick(&s,settings_translate_keys(PHYS_9,s.settings.controls,0));
+        CHECK(s.player.position.y>y);
         session_tick(&s,0);
     }
     press(&s,KEY(BACK)); press(&s,KEY(DOWN)); press(&s,KEY(SELECT)); CHECK(s.game.menu==MENU_OPTIONS);
