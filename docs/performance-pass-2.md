@@ -17,12 +17,13 @@ the 96x64 logical renderer unchanged.
 
 ## RAM cost
 
-The current 64-column build adds 4,801 bytes of writable static storage:
+The current 64-column build adds 4,929 bytes of writable static storage:
 
 | Data | Bytes |
 | --- | ---: |
 | Column depth buffer | 192 |
 | Camera-relative X/Y rays | 512 |
+| Column display ranges | 128 |
 | Reciprocal table | 4,096 |
 | Initialization flag | 1 |
 
@@ -38,7 +39,7 @@ and exhaustive framebuffer tests. The memory check reports:
 
 ```text
 renderer memory contract holds: 6144 bytes writable static (logical_buffer), no heap
-raycaster RAM contract holds: 4801 bytes (column depth, rays, reciprocals)
+raycaster RAM contract holds: 4929 bytes (column depth, rays, display ranges, reciprocals)
 ```
 
 The host benchmark is not a CE performance claim. On the development host,

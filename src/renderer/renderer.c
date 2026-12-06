@@ -35,6 +35,23 @@ void renderer_clear(uint8_t color)
     memset(logical_buffer, color, sizeof(logical_buffer));
 }
 
+void renderer_clear_sky_floor(int sky_height, uint8_t sky_color, uint8_t floor_color)
+{
+    int row;
+
+    sky_height = clamp_int(sky_height, 0, ZDOOM84_LOGICAL_HEIGHT);
+    for (row = 0; row < sky_height; ++row)
+    {
+        memset(&logical_buffer[row * ZDOOM84_LOGICAL_WIDTH],
+               sky_color, ZDOOM84_LOGICAL_WIDTH);
+    }
+    for (; row < ZDOOM84_LOGICAL_HEIGHT; ++row)
+    {
+        memset(&logical_buffer[row * ZDOOM84_LOGICAL_WIDTH],
+               floor_color, ZDOOM84_LOGICAL_WIDTH);
+    }
+}
+
 void renderer_draw_pixel(int x, int y, uint8_t color)
 {
     if (x >= 0 && x < ZDOOM84_LOGICAL_WIDTH &&
@@ -76,7 +93,6 @@ void renderer_draw_vspan(int x, int y0, int y1, uint8_t color)
 {
     int top;
     int bottom;
-    int y;
 
     if (x < 0 || x >= ZDOOM84_LOGICAL_WIDTH)
     {
@@ -94,7 +110,14 @@ void renderer_draw_vspan(int x, int y0, int y1, uint8_t color)
     top = clamp_int(top, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
     bottom = clamp_int(bottom, 0, ZDOOM84_LOGICAL_HEIGHT - 1);
 
-    for (y = top; y <= bottom; ++y)
+    renderer_draw_vspan_unchecked(x, top, bottom, color);
+}
+
+void renderer_draw_vspan_unchecked(int x, int y0, int y1, uint8_t color)
+{
+    int y;
+
+    for (y = y0; y <= y1; ++y)
     {
         logical_buffer[y * ZDOOM84_LOGICAL_WIDTH + x] = color;
     }
