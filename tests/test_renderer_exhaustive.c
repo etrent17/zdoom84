@@ -37,7 +37,7 @@ STATIC_ASSERT(W == 96, logical_width_is_96);
 STATIC_ASSERT(H == 64, logical_height_is_64);
 STATIC_ASSERT(FRAME_BYTES == 6144, framebuffer_is_6144_bytes);
 STATIC_ASSERT(sizeof(uint8_t) == 1, pixels_are_one_byte);
-STATIC_ASSERT(ZDOOM84_LOGICAL_SCALE == 2, default_scale_is_2);
+STATIC_ASSERT(ZDOOM84_LOGICAL_SCALE == 3, default_scale_is_3);
 /* The scaled image must fit the 320x240 CE LCD ... */
 STATIC_ASSERT(W * ZDOOM84_LOGICAL_SCALE <= 320, scaled_width_fits_lcd);
 STATIC_ASSERT(H * ZDOOM84_LOGICAL_SCALE <= 240, scaled_height_fits_lcd);

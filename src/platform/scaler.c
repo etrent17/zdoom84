@@ -31,19 +31,18 @@ void ce_platform_scale_logical(const uint8_t *logical_buffer,
                ZDOOM84_LOGICAL_WIDTH * 2);
 #else
         int scale_y;
-        for (scale_y = 0; scale_y < ZDOOM84_LOGICAL_SCALE; ++scale_y)
+        for (logical_x = 0; logical_x < ZDOOM84_LOGICAL_WIDTH; ++logical_x)
         {
-            uint8_t *scaled_row = display_row + scale_y * display_stride;
+            uint8_t color = logical_row[logical_x];
+            int display_x = logical_x * ZDOOM84_LOGICAL_SCALE;
 
-            for (logical_x = 0; logical_x < ZDOOM84_LOGICAL_WIDTH; ++logical_x)
-            {
-                uint8_t color = logical_row[logical_x];
-                int display_x = logical_x * ZDOOM84_LOGICAL_SCALE;
-
-                for (int scale_x = 0; scale_x < ZDOOM84_LOGICAL_SCALE; ++scale_x)
-                    scaled_row[display_x + scale_x] = color;
-            }
+            for (int scale_x = 0; scale_x < ZDOOM84_LOGICAL_SCALE; ++scale_x)
+                display_row[display_x + scale_x] = color;
         }
+        for (scale_y = 1; scale_y < ZDOOM84_LOGICAL_SCALE; ++scale_y)
+            memcpy(display_row + scale_y * display_stride,
+                   display_row,
+                   ZDOOM84_LOGICAL_WIDTH * ZDOOM84_LOGICAL_SCALE);
 #endif
     }
 }

@@ -41,9 +41,9 @@ This approach lets us preserve the original project's compact low-resolution des
 - LibLoad and the CE libraries are required on the calculator.
 - The CE platform layer is separated into `src/platform/ce_platform.c` and `src/platform/ce_platform.h`.
 - Graphics initialization, framebuffer presentation, keyboard input, timing, and clean shutdown are working.
-- A 96×64 logical framebuffer is scaled 2× by default and centered on the 320×240 CE display. The legacy 3× path remains available with `-DZDOOM84_LOGICAL_SCALE=3`.
+- A 96×64 logical framebuffer is scaled 3× by default and centered on the 320×240 CE display. The smaller 2× path remains available with `-DZDOOM84_LOGICAL_SCALE=2`; hardware testing showed that 2× is harder to see.
 - A debug frame-time overlay is available with `make DEBUG_FRAME_TIME=1`; it shows the previous presented frame's milliseconds and simulation tick count.
-- The raycaster uses 96 columns by default; low-detail builds can use `-DZDOOM84_RAYCASTER_COLUMNS=48` or `64`, stretching each cast result across its covered display columns.
+- The raycaster uses 64 columns by default for performance; full-detail builds can use `-DZDOOM84_RAYCASTER_COLUMNS=96`, and 48 columns remains available for a lower-detail fallback. Each cast result stretches across its covered display columns.
 - Performance note: the 2× presentation and reduced-column modes are intended as CE performance options. The debug overlay is the authoritative frame-time measurement on CEmu or hardware; `tests/benchmark_raycaster.c` provides a repeatable host-side comparison, but host timings are not hardware claims. Record measured CEmu/TI-84 Plus CE values in the PR before selecting a non-default mode.
 - The current test program includes a non-blocking frame loop and movable logical test object.
 - Pull requests are checked automatically with GitHub Actions.

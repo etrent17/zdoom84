@@ -9,7 +9,7 @@
     <completed>Asset layout, asset manifest, asset validator, PPM/WAV conversion helpers, and pipeline documentation.</completed>
     <completed>Original Training Grounds and Crossfire Annex maps with metadata, spawns, exits, enemies, pickups, compiler validation, terminal preview, and content CI.</completed>
     <completed>Runtime level definitions, active-map loading, and gameplay-level selection bridge.</completed>
-    <completed>Performance-pass groundwork: 2x presentation is the default, 3x remains selectable, raycaster columns are configurable at 96/64/48, and a debug frame-time overlay is available.</completed>
+    <completed>Performance-pass groundwork: 3x presentation is the hardware-readable default, 2x remains selectable, raycaster columns default to 64 and are configurable at 96/64/48, and a debug frame-time overlay is available.</completed>
     <constraint>The game must preserve a 96x64 logical framebuffer, avoid heap allocation, and keep generated assets reproducible from committed sources.</constraint>
   </current-state>
 

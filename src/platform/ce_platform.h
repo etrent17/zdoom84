@@ -5,9 +5,9 @@
 
 #define ZDOOM84_LOGICAL_WIDTH 96
 #define ZDOOM84_LOGICAL_HEIGHT 64
-/* Override with -DZDOOM84_LOGICAL_SCALE=3 for the legacy 3x mode. */
+/* Override with -DZDOOM84_LOGICAL_SCALE=2 for the smaller 2x mode. */
 #ifndef ZDOOM84_LOGICAL_SCALE
-#define ZDOOM84_LOGICAL_SCALE 2
+#define ZDOOM84_LOGICAL_SCALE 3
 #endif
 #define ZDOOM84_DISPLAY_WIDTH 320
 #define ZDOOM84_DISPLAY_HEIGHT 240
