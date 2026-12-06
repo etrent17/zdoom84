@@ -22,6 +22,10 @@ echo "== scaler tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_scaler.c" "$root/src/platform/scaler.c" -o "$tmp/scaler"
 "$tmp/scaler"
 
+echo "== math lookup-table tests"
+cc $strict -O2 -I"$root/src" "$root/tests/test_math_tables.c" -o "$tmp/math-tables"
+"$tmp/math-tables"
+
 echo "== palette and contrast tests"
 cc $strict -O2 -I"$root/src" "$root/tests/test_palette.c" "$root/src/renderer/palette.c" -o "$tmp/palette"
 "$tmp/palette"

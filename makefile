@@ -21,3 +21,7 @@ endif
 # ----------------------------
 
 include $(shell cedev-config --makefile)
+
+.PHONY: generate-math-tables
+generate-math-tables:
+	python3 tools/generate_math_tables.py --output src/math/generated/math_tables.h
