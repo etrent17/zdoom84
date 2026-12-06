@@ -100,8 +100,8 @@ while read -r size name; do
     ray_total=$((ray_total + 0x$size))
 done < "$tmp/ray-rw.txt"
 
-if [ "$ray_total" -ne 4801 ]; then
-    report_fail "raycaster RAM tables changed size: $ray_total bytes (expected 4801)"
+if [ "$ray_total" -ne 4929 ]; then
+    report_fail "raycaster RAM tables changed size: $ray_total bytes (expected 4929)"
 fi
 
 echo "raycaster RAM contract holds: $ray_total bytes (column depth, rays, reciprocals)"

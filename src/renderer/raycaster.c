@@ -25,6 +25,8 @@ static uint16_t wall_depth[ZDOOM84_LOGICAL_WIDTH];
  */
 static int32_t camera_ray_x[ZDOOM84_RAYCASTER_COLUMNS];
 static int32_t camera_ray_y[ZDOOM84_RAYCASTER_COLUMNS];
+static uint8_t column_display_start[ZDOOM84_RAYCASTER_COLUMNS];
+static uint8_t column_display_end[ZDOOM84_RAYCASTER_COLUMNS];
 static uint32_t reciprocal_table[RECIPROCAL_TABLE_SIZE];
 static uint8_t math_tables_ready;
 
@@ -91,6 +93,10 @@ static void raycaster_build_math_tables(void)
 
     for (i = 0; i < ZDOOM84_RAYCASTER_COLUMNS; ++i)
     {
+        column_display_start[i] = (uint8_t)((i * ZDOOM84_LOGICAL_WIDTH) /
+                                            ZDOOM84_RAYCASTER_COLUMNS);
+        column_display_end[i] = (uint8_t)(((i + 1u) * ZDOOM84_LOGICAL_WIDTH) /
+                                          ZDOOM84_RAYCASTER_COLUMNS);
         int32_t offset = ((int32_t)i -
                           (ZDOOM84_RAYCASTER_COLUMNS / 2)) *
                          (int32_t)RAYCASTER_FOV /
@@ -206,10 +212,27 @@ static void draw_objects(const raycaster_player *player,
     int order[OBJECT_MAX_COUNT];
     int count = 0;
     int i;
-    int32_t forward_x = cosine(player->angle);
-    int32_t forward_y = sine(player->angle);
-    int32_t right_x = -forward_y;
-    int32_t right_y = forward_x;
+    int32_t forward_x;
+    int32_t forward_y;
+    int32_t right_x;
+    int32_t right_y;
+
+    if (player->basis_valid && player->basis_angle == player->angle)
+    {
+        forward_x = player->forward.x;
+        forward_y = player->forward.y;
+        right_x = player->right.x;
+        right_y = player->right.y;
+    }
+    else
+    {
+        /* Preserve the renderer's public-call contract for zero-initialized
+         * or legacy callers that populate only position and angle. */
+        forward_x = cosine(player->angle);
+        forward_y = sine(player->angle);
+        right_x = -forward_y;
+        right_y = forward_x;
+    }
 
     for (i = 0; i < OBJECT_MAX_COUNT; ++i)
     {
@@ -326,9 +349,8 @@ void raycaster_render(const raycaster_player *player,
     local.max_steps = 0;
     local.frame = stats == 0 ? 0 : stats->frame + 1u;
 
-    renderer_clear(COLOR_FLOOR);
-    renderer_draw_rect(0, 0, ZDOOM84_LOGICAL_WIDTH,
-                       ZDOOM84_LOGICAL_HEIGHT / 2, COLOR_SKY);
+    renderer_clear_sky_floor(ZDOOM84_LOGICAL_HEIGHT / 2,
+                             COLOR_SKY, COLOR_FLOOR);
 
     if (player == 0)
     {
@@ -354,10 +376,8 @@ void raycaster_render(const raycaster_player *player,
 
     for (column = 0; column < ZDOOM84_RAYCASTER_COLUMNS; ++column)
     {
-        int display_start = (column * ZDOOM84_LOGICAL_WIDTH) /
-                            ZDOOM84_RAYCASTER_COLUMNS;
-        int display_end = ((column + 1) * ZDOOM84_LOGICAL_WIDTH) /
-                          ZDOOM84_RAYCASTER_COLUMNS;
+        int display_start = column_display_start[column];
+        int display_end = column_display_end[column];
         int32_t ray_x;
         int32_t ray_y;
         int map_x;
@@ -453,10 +473,12 @@ void raycaster_render(const raycaster_player *player,
                             perpendicular);
         top = (ZDOOM84_LOGICAL_HEIGHT - wall_height) / 2;
         bottom = top + wall_height - 1;
+        if (top < 0) top = 0;
+        if (bottom >= ZDOOM84_LOGICAL_HEIGHT) bottom = ZDOOM84_LOGICAL_HEIGHT - 1;
         wall_color = palette_wall_color(map_tile_at(map_x, map_y), map_x, map_y,
                                         side, perpendicular);
         for (int x = display_start; x < display_end; ++x)
-            renderer_draw_vspan(x, top, bottom, wall_color);
+            renderer_draw_vspan_unchecked(x, top, bottom, wall_color);
     }
 
     if (world != 0)
