@@ -47,3 +47,23 @@ TI-84 Plus CE hardware. Record the displayed milliseconds, simulation tick
 count, selected scale, selected raycaster columns, and subjective control feel
 in the PR. The current hardware-informed defaults are 3x presentation and 64
 raycaster columns.
+
+## Next optimization roadmap
+
+The next performance work should remain calculator-local at runtime while
+moving expensive preparation to host-side tools:
+
+1. Generate fixed-point trigonometry, reciprocal, ray-profile, wall-height,
+   palette-shading, and sprite-animation tables on the host.
+2. Use those tables to remove raycaster trigonometry and inner-loop division.
+3. Pack sprites as transparency masks or row runs with precomputed palette
+   variants.
+4. Track dirty scenes, rows, or rectangles to avoid redundant logical-to-VRAM
+   presentation work.
+5. Preserve deterministic input and simulation while staggering enemy AI and
+   line-of-sight work; evaluate a 30 Hz simulation option if measurements
+   support it.
+6. Add separate timing for simulation, raycasting, sprites, scaling, and
+   presentation before selecting further defaults.
+7. Treat custom 1-bit/2-bit/4-bit LCD presentation as a later experiment,
+   after the 8-bit path has been profiled and optimized.

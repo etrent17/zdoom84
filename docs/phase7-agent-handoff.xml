@@ -10,6 +10,7 @@
     <completed>Original Training Grounds and Crossfire Annex maps with metadata, spawns, exits, enemies, pickups, compiler validation, terminal preview, and content CI.</completed>
     <completed>Runtime level definitions, active-map loading, and gameplay-level selection bridge.</completed>
     <completed>Performance-pass groundwork: 3x presentation is the hardware-readable default, 2x remains selectable, raycaster columns default to 64 and are configurable at 96/64/48, and a debug frame-time overlay is available.</completed>
+    <completed>Hardware-informed optimization roadmap now covers host-generated fixed-point tables, table-driven raycasting, packed sprite rows, dirty presentation, staggered simulation work, subsystem timing, and optional packed-color modes.</completed>
     <constraint>The game must preserve a 96x64 logical framebuffer, avoid heap allocation, and keep generated assets reproducible from committed sources.</constraint>
   </current-state>
 
@@ -57,6 +58,12 @@
       <task id="41">When over budget, degrade optional visual work in a documented order without skipping simulation.</task>
       <task id="42">Add host tests for fixed-step timing, pacing calculations, presentation selection, and counter reset behavior.</task>
       <task id="43">Document target timing, hardware/CEmu measurements, memory use, and fallback criteria.</task>
+      <task id="51">Generate fixed-point trigonometry, reciprocal, ray-profile, wall-height, palette, and animation tables on the host; validate generated output deterministically.</task>
+      <task id="52">Replace raycaster inner-loop trigonometry and divisions with generated tables and compact DDA data while preserving 96/64/48-column modes.</task>
+      <task id="53">Convert sprites to packed transparency masks or row-run data with early clipping and precomputed palette variants.</task>
+      <task id="54">Add scene-dirty tracking and dirty logical rows/rectangles so unchanged content avoids redundant scaling and VRAM writes.</task>
+      <task id="55">Add a deterministic frame-budget policy: input every loop, optional 30 Hz simulation mode, staggered AI/line-of-sight work, and ordered visual degradation.</task>
+      <task id="56">Evaluate custom 1-bit, 2-bit, or 4-bit presentation only after subsystem measurements demonstrate that packed LCD/VRAM output is worth the added platform code.</task>
     </workstream>
 
     <workstream id="integration" depends-on="sprites-interface,palette-presentation,feel-and-timing">
@@ -74,8 +81,9 @@
     <check>Every non-reserved manifest entry validates with --require-generated.</check>
     <check>All content-validation, asset-validation, existing host tests, memory checks, and CEdev build pass in CI.</check>
     <check>Normal gameplay completes both original maps without debug-only input.</check>
-    <check>96x64 mode remains the safe default and retains acceptable hardware pacing.</check>
+    <check>96x64 mode remains the safe logical target, with 3x presentation and 64 raycaster columns as the current readable/performance defaults.</check>
     <check>PR notes include observed debug-overlay frame time and control feel on CEmu or TI-84 Plus CE; host benchmark numbers are labeled host-only.</check>
+    <check>Performance claims identify subsystem timings and distinguish host, CEmu, and early-hardware measurements.</check>
     <check>All committed content has original or compatible-license provenance.</check>
   </completion-gate>
 </handoff>

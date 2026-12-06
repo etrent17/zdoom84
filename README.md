@@ -139,6 +139,34 @@ Do not push unfinished feature work directly to `main`. A pull request should bu
 - Document required LibLoad and CE library versions.
 - Produce a reproducible release build.
 
+### Performance roadmap for early CE hardware
+
+The March 2015 revision is the performance worst case: its memory wait states
+make runtime work behave much closer to a 6 MHz CPU than a nominal 48 MHz
+CPU. The current hardware-informed defaults are 3× presentation and 64
+raycaster columns. Keep the 96×64 logical framebuffer and improve the hot
+paths in this order:
+
+1. Generate fixed-point lookup tables on the host: trigonometry, reciprocals,
+   ray-angle profiles, wall heights, palette shading, and sprite animation
+   metadata. The calculator should only perform table lookups and integer math
+   during gameplay.
+2. Replace raycaster trigonometry and inner-loop divisions with generated
+   tables, compact DDA data, and safe 24-bit/32-bit arithmetic.
+3. Convert sprites to packed masks or row-run data so transparent pixels and
+   palette work are skipped rather than processed one pixel at a time.
+4. Add scene-dirty tracking and dirty logical rows/rectangles so unchanged
+   content is not scaled into VRAM again.
+5. Keep simulation deterministic while budgeting work: sample input every
+   loop, consider a 30 Hz simulation option, stagger enemy AI and line-of-sight
+   checks, and degrade optional visual effects before simulation.
+6. Measure subsystem times separately: simulation, raycasting, sprites,
+   scaling, and presentation. Use the debug overlay and record CEmu and
+   hardware results in the performance notes.
+7. Only after those changes, evaluate a custom packed 1-bit/2-bit/4-bit
+   presentation path. It requires custom LCD/VRAM routines and should not
+   replace the readable 3× color default without hardware measurements.
+
 ## Original source disposition
 
 The original source remains useful as reference material:
