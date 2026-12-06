@@ -49,6 +49,25 @@ static void test_movement_collides(void)
           "forward movement respects map collision");
 }
 
+static void test_cached_vector_basis(void)
+{
+    raycaster_player player;
+    int32_t original_x;
+
+    raycaster_init_player(&player);
+    check(player.forward.x != 0 && player.forward.y == 0,
+          "player caches its forward vector");
+    check(player.right.x == 0 && player.right.y == player.forward.x,
+          "player caches its perpendicular right vector");
+    original_x = player.position.x;
+    raycaster_move_player_vector(&player, COLLISION_UNITS_PER_TILE / 10, 0);
+    check(player.position.x > original_x,
+          "vector movement advances along the cached basis");
+    raycaster_turn_player(&player, 16384);
+    check(player.forward.x == 0 && player.forward.y > 0,
+          "turning refreshes the cached basis");
+}
+
 static void test_render_stats_and_frame(void)
 {
     raycaster_player player;
@@ -96,6 +115,7 @@ int main(void)
 {
     test_player_and_turning();
     test_movement_collides();
+    test_cached_vector_basis();
     test_render_stats_and_frame();
     test_material_render();
 
