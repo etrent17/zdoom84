@@ -67,6 +67,29 @@ void raycaster_init_player(raycaster_player *player)
     player->position.x = 7 * FIXED_ONE + FIXED_ONE / 2;
     player->position.y = 4 * FIXED_ONE + FIXED_ONE / 2;
     player->angle = 0;
+    raycaster_refresh_basis(player);
+}
+
+void raycaster_refresh_basis(raycaster_player *player)
+{
+    if (player == 0)
+    {
+        return;
+    }
+
+    player->forward.x = cosine(player->angle);
+    player->forward.y = sine(player->angle);
+    player->right.x = -player->forward.y;
+    player->right.y = player->forward.x;
+    player->basis_angle = player->angle;
+}
+
+static void ensure_basis(raycaster_player *player)
+{
+    if (player->basis_angle != player->angle)
+    {
+        raycaster_refresh_basis(player);
+    }
 }
 
 void raycaster_turn_player(raycaster_player *player, int16_t turns)
@@ -74,10 +97,18 @@ void raycaster_turn_player(raycaster_player *player, int16_t turns)
     if (player != 0)
     {
         player->angle = (uint16_t)(player->angle + turns);
+        raycaster_refresh_basis(player);
     }
 }
 
 void raycaster_move_player(raycaster_player *player, int32_t distance)
+{
+    raycaster_move_player_vector(player, distance, 0);
+}
+
+void raycaster_move_player_vector(raycaster_player *player,
+                                  int32_t forward_distance,
+                                  int32_t lateral_distance)
 {
     int32_t dx;
     int32_t dy;
@@ -87,8 +118,11 @@ void raycaster_move_player(raycaster_player *player, int32_t distance)
         return;
     }
 
-    dx = (int32_t)(((int64_t)cosine(player->angle) * distance) / FIXED_ONE);
-    dy = (int32_t)(((int64_t)sine(player->angle) * distance) / FIXED_ONE);
+    ensure_basis(player);
+    dx = (int32_t)(((int64_t)player->forward.x * forward_distance +
+                    (int64_t)player->right.x * lateral_distance) / FIXED_ONE);
+    dy = (int32_t)(((int64_t)player->forward.y * forward_distance +
+                    (int64_t)player->right.y * lateral_distance) / FIXED_ONE);
     collision_move_player(&player->position, dx, dy);
 }
 

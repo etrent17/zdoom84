@@ -21,8 +21,17 @@ struct object_world;
 
 typedef struct
 {
+    int32_t x;
+    int32_t y;
+} raycaster_vector;
+
+typedef struct
+{
     player_pos position;
     uint16_t angle;
+    raycaster_vector forward;
+    raycaster_vector right;
+    uint16_t basis_angle;
 } raycaster_player;
 
 typedef struct
@@ -35,7 +44,11 @@ typedef struct
 } raycaster_stats;
 
 void raycaster_init_player(raycaster_player *player);
+void raycaster_refresh_basis(raycaster_player *player);
 void raycaster_move_player(raycaster_player *player, int32_t distance);
+void raycaster_move_player_vector(raycaster_player *player,
+                                  int32_t forward_distance,
+                                  int32_t lateral_distance);
 void raycaster_turn_player(raycaster_player *player, int16_t turns);
 void raycaster_direction(uint16_t angle, int32_t *x, int32_t *y);
 void raycaster_render(const raycaster_player *player,
