@@ -18,6 +18,7 @@ static void start_level(game_session *s, uint8_t level_id)
     s->player.position.x = level->spawn_x * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
     s->player.position.y = level->spawn_y * COLLISION_UNITS_PER_TILE + COLLISION_UNITS_PER_TILE / 2;
     s->player.angle = 0;
+    raycaster_refresh_basis(&s->player);
     s->game.enemy_count = 0;
     s->pickups_taken = 0;
     s->shot_effect = s->hit_effect = s->notice = s->notice_ticks = 0;
