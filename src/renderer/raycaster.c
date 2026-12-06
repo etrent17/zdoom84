@@ -6,6 +6,7 @@
 #include "world/objects.h"
 #include "sprites.h"
 #include "palette.h"
+#include "math/generated/math_tables.h"
 
 #include <stdint.h>
 
@@ -19,21 +20,18 @@ static int32_t absolute_fixed(int32_t value)
     return value < 0 ? -value : value;
 }
 
-/* A smooth, integer-only parabolic approximation of sine. */
+/* Interpolate the generated 256-entry table without runtime floating point. */
 static int32_t sine(uint16_t angle)
 {
-    uint32_t phase = angle;
-    uint32_t half;
-    int32_t value;
+    uint32_t index = (uint32_t)angle >> ZDOOM84_SINE_TABLE_BITS;
+    uint32_t fraction = (uint32_t)angle & ZDOOM84_SINE_TABLE_MASK;
+    int32_t lower = zdoom84_sine_table[index];
+    int32_t upper = zdoom84_sine_table[index + 1u];
 
-    if (phase >= 32768u)
-    {
-        half = phase - 32768u;
-        value = (int32_t)(half * (32768u - half) / 4096u);
-        return -value;
-    }
-
-    return (int32_t)(phase * (32768u - phase) / 4096u);
+    return (lower * ((int32_t)ZDOOM84_SINE_TABLE_INTERPOLATION_SCALE - (int32_t)fraction) +
+            upper * (int32_t)fraction +
+            (int32_t)(ZDOOM84_SINE_TABLE_INTERPOLATION_SCALE / 2u)) /
+           (int32_t)ZDOOM84_SINE_TABLE_INTERPOLATION_SCALE;
 }
 
 static int32_t cosine(uint16_t angle)
