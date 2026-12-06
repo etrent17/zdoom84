@@ -8,7 +8,7 @@
 #define KEY(k) SESSION_KEY(SESSION_##k)
 
 /* Drive only public controls; use the map to choose walkable routes. */
-static void press(game_session *s, uint8_t key) { session_tick(s, key); session_tick(s, 0); }
+static void press(game_session *s, uint16_t key) { session_tick(s, key); session_tick(s, 0); }
 static int turn_to(game_session *s, uint16_t angle) {
     unsigned guard = 0;
     while (s->player.angle != angle && s->game.menu == MENU_NONE && guard++ < 32) {

@@ -67,6 +67,10 @@ static uint16_t read_keys(void) {
     if (kb_Data[4] & kb_2) keys |= PHYS_2;
     if (kb_Data[3] & kb_4) keys |= PHYS_4;
     if (kb_Data[5] & kb_6) keys |= PHYS_6;
+    if (kb_Data[1] & kb_Yequ) keys |= PHYS_YEQU;
+    if (kb_Data[1] & kb_Window) keys |= PHYS_WINDOW;
+    if (kb_Data[3] & kb_7) keys |= PHYS_7;
+    if (kb_Data[5] & kb_9) keys |= PHYS_9;
     return keys;
 }
 int main(void) {

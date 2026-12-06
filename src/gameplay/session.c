@@ -168,17 +168,17 @@ static void menu_input(game_session *s, session_input input)
         return;
     }
 }
-void session_tick(game_session *s, uint8_t keys)
+void session_tick(game_session *s, uint16_t keys)
 {
-    uint8_t pressed;
+    uint16_t pressed;
     const level_definition_t *level;
     unsigned i;
     int32_t px, py;
     if (!s || !s->running) return;
-    pressed = (uint8_t)(keys & ~s->previous_keys);
+    pressed = keys & (uint16_t)~s->previous_keys;
     s->previous_keys = keys;
     if (s->game.menu != MENU_NONE) {
-        uint8_t arrows = (uint8_t)(keys & (SESSION_KEY(SESSION_UP) | SESSION_KEY(SESSION_DOWN)));
+        uint16_t arrows = keys & (SESSION_KEY(SESSION_UP) | SESSION_KEY(SESSION_DOWN));
         if (s->game.menu == MENU_TITLE) {
             if (keys) {
                 s->title_idle_ticks = 0;
@@ -207,8 +207,16 @@ void session_tick(game_session *s, uint8_t keys)
     if (s->notice_ticks && !--s->notice_ticks) s->notice = 0;
     if (keys & SESSION_KEY(SESSION_LEFT)) raycaster_turn_player(&s->player, -SESSION_TURN_STEP);
     if (keys & SESSION_KEY(SESSION_RIGHT)) raycaster_turn_player(&s->player, SESSION_TURN_STEP);
-    if (keys & SESSION_KEY(SESSION_UP)) raycaster_move_player(&s->player, SESSION_MOVE_STEP);
-    if (keys & SESSION_KEY(SESSION_DOWN)) raycaster_move_player(&s->player, -SESSION_MOVE_STEP);
+    {
+        int32_t forward = 0;
+        int32_t lateral = 0;
+        if (keys & SESSION_KEY(SESSION_UP)) forward += SESSION_MOVE_STEP;
+        if (keys & SESSION_KEY(SESSION_DOWN)) forward -= SESSION_MOVE_STEP;
+        if (keys & SESSION_KEY(SESSION_STRAFE_LEFT)) lateral -= SESSION_MOVE_STEP;
+        if (keys & SESSION_KEY(SESSION_STRAFE_RIGHT)) lateral += SESSION_MOVE_STEP;
+        if (forward || lateral)
+            raycaster_move_player_vector(&s->player, forward, lateral);
+    }
     gameplay_tick(&s->game);
     if (keys & SESSION_KEY(SESSION_FIRE)) fire(s);
     check_tile(s);
